@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import Menu from "@/components/atomics/RadialMenu";
+import Menu from "@/components/atomics/radialMenu";
 import TextCutter from "@/components/molecules/TextCutter";
 import PrioList from "@/components/atomics/PrioList";
 import Dictionary from "@/components/molecules/Dictionary";
