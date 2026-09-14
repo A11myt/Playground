@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Orbitron&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -35,6 +33,39 @@
     font-weight: 700;
     font-style: italic;
     src: url(./assets/fonts/Hack/Hack-Bold-Italic.ttf) format("opentype");
+  }
+
+  /* Inter — self-hosted from local files instead of next/font/google or a
+     Google Fonts @import, so the app renders correctly without outbound
+     network access at build or runtime. */
+  @font-face {
+    font-family: Inter;
+    font-weight: 400;
+    src: url(./assets/fonts/Inter/Inter-Regular.ttf) format("truetype");
+  }
+
+  @font-face {
+    font-family: Inter;
+    font-weight: 500;
+    src: url(./assets/fonts/Inter/Inter-Medium.ttf) format("truetype");
+  }
+
+  @font-face {
+    font-family: Inter;
+    font-weight: 600;
+    src: url(./assets/fonts/Inter/Inter-SemiBold.ttf) format("truetype");
+  }
+
+  @font-face {
+    font-family: Inter;
+    font-weight: 700;
+    src: url(./assets/fonts/Inter/Inter-Bold.ttf) format("truetype");
+  }
+
+  @font-face {
+    font-family: Inter;
+    font-weight: 800;
+    src: url(./assets/fonts/Inter/Inter-ExtraBold.ttf) format("truetype");
   }
 
   /* DM Mono */
@@ -179,11 +210,15 @@
   --blue-700: #3863c7;
   --blue-800: #2a52be;
 
-  --night-100: #191D24;
-  --night-75: #222630;
-  --night-50: #2E3440;
-  --night-25: #434C5E;
+  /* dark-mode neutral surfaces (Nord "Polar Night"), ascending light -> dark
+     like every other scale here so night-50 is usable as a border/hover tint
+     and night-300 as the base page background */
+  --night-50: #4C566A;
+  --night-100: #434C5E;
+  --night-200: #3B4252;
+  --night-300: #2E3440;
 
+  /* light-mode neutral surfaces (Nord "Snow Storm") */
   --snow-50: #ECEFF4;
   --snow-100: #D8DEE9;
   --snow-200: #C0C8D8;
@@ -198,19 +233,21 @@
   /* futur colors */
   --futureGreen-50: #b8bfb0;
   --futureGreen-100: #a2a69c;
-  --futureOrange-50: #d9665b;
 
-  /* old colors */
-  /* white tones */
+  /* brand accent, used across the app for CTAs, active states and focus */
+  --futureOrange-50: #fff1e6;
+  --futureOrange-100: #ffd9b8;
+  --futureOrange-500: #f66000;
+  --futureOrange-600: #db5600;
+  --futureOrange-700: #b84700;
 }
 
-/* Need more settings */
 html {
   scroll-behavior: smooth;
 }
 
-html * {
-  font-size: 14px !important;
+body {
+  font-family: Inter, Helvetica, Arial, sans-serif;
 }
 
 p {
@@ -223,19 +260,19 @@ p {
 
 @layer base {
   h1 {
-    @apply font-semibold text-4xl tracking-tighter text-light-950;
+    @apply font-semibold text-4xl tracking-tighter text-light-950 dark:text-snow-50;
   }
 
   h2 {
-    @apply font-light text-3xl;
+    @apply font-light text-3xl text-light-900 dark:text-snow-50;
   }
 
   h3 {
-    @apply font-light text-2xl;
+    @apply font-light text-2xl text-light-900 dark:text-snow-50;
   }
 
   h4 {
-    @apply font-light text-xl;
+    @apply font-light text-xl text-light-900 dark:text-snow-50;
   }
 }
 

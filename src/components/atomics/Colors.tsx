@@ -57,8 +57,8 @@ function Colorbar({ color }: { color: IColorLibrary }) {
         {" "}
         {/* Removed unnecessary nested divs and applied gap directly */}
         {color.colors.map((color, index) => (
-          <div>
-            <div key={index} className={`w-12 h-12 ${color.color}`}></div>
+          <div key={index}>
+            <div className={`w-12 h-12 ${color.color}`}></div>
             <div className="flex justify-center w-12">{color.value}</div>
           </div>
         ))}

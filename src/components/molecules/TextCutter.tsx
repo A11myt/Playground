@@ -19,11 +19,17 @@ export default function TextCutter() {
     return (
         <div className="grid grid-cols-2 gap-4  w-full h-full p-4">
             <textarea
-                className="w-full h-full p-2 resize-none rounded-md backdrop-blur-md bg-white/30 focus:outline-none focus:ring-0 focus:ring-offset-0"
+                className="w-full h-full resize-none rounded-md border border-light-200 bg-white p-3 text-light-900 placeholder:text-light-400 focus:border-futureOrange-500 focus:outline-none dark:border-night-100 dark:bg-night-300 dark:text-snow-50 dark:placeholder:text-night-50"
+                placeholder="Text mit Anführungszeichen hier einfügen…"
                 value={text}
                 onChange={handleTextChange}
             />
-            <textarea className="w-full resize-none h-full p-2 bg-white/30 focus:outline-none backdrop-blur-md rounded-md" value={cuttedText} />
+            <textarea
+                className="w-full h-full resize-none rounded-md border border-light-200 bg-light-50 p-3 text-light-900 placeholder:text-light-400 focus:outline-none dark:border-night-100 dark:bg-night-200 dark:text-snow-50 dark:placeholder:text-night-50"
+                placeholder="Ergebnis erscheint hier"
+                value={cuttedText}
+                readOnly
+            />
         </div>
     );
 }

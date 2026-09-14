@@ -5,68 +5,53 @@ export default function Modal({
   name,
   children,
   bgColor,
-  isOpen,
-  onClose,
   date,
+  hasNext,
+  onNext,
 }: {
   number: number;
   name: string;
   children: React.ReactNode;
   bgColor?: string;
-  isOpen: boolean;
-  onClose: () => void;
   date: { year: string; month: string; day: string };
+  hasNext?: boolean;
+  onNext?: () => void;
 }) {
-  if (!isOpen) return null;
-
   return (
-    <div className="w-full h-full max-h-fit inset-0 bg-red/30 bg-opacity-50 justify-center items-center  "
-      style={{ backgroundColor: `${bgColor}4D` || "transparent" }}>
-      <div className={`flex flex-col h-full  rounded-md w-full overflow-auto p-10 `}>
-        <div className='w-full flex justify-between items-baseline '>
-          {renderPlusSign()}
-          <div className="flex w-full justify-end ">
-            <button className="w-6 h-6 border-2 border-black bg-futureOrange-50 rotate-45 text-snow-50 dark:text-night-300 flex justify-center items-center rounded-md"
-              onClick={() => onClose()}><span className="px-[-1px] text-4xl">+
-              </span>
-            </button>
-          </div>
-        </div>
-        <div className="h-full overflow-hidden p-5">
+    <div className="flex h-full w-full flex-col gap-4 p-4 sm:p-8">
+      <div className="flex min-h-0 flex-1 overflow-auto rounded-2xl border border-light-200 bg-snow-50 shadow-sm dark:border-night-100 dark:bg-night-200">
+        <div className="h-full w-full p-5">
           {children}
         </div>
-        <div className='w-full flex justify-between items-end'>
-          {renderPlusSign()}
-          {renderPlusSign()}
-        </div>
+      </div>
 
-        <div className="p-4 flex w-full h-24 ">
-          <div className="rounded-md p-auto w-full flex items-center text-gray-800/90 font-bold backdrop-blur-md bg-black/10 justify-between">
-            <div className="grid grid-flow-col h-full items-center">
-              <span className="align-center border-gray-800/90 border-r px-3 font-black text-2xl">{date.year}</span>
-              <div className="flex flex-col font-bold p-2">
-                <span className="text-sm"> {date.day} </span>
-                <span className="text-sm"> {date.month} </span>
-              </div>
-              <div className="pl-3 flex flex-row">{name}
-                <button className="ml-1 rounded-full h-4 w-4 flex items-center justify-center border-2 border-gray-800/90">
-                  <span className="text-xs font-medium">i</span>
-                </button>
-              </div>
-            </div>
-            <div className="px-2 items-center flex flex-row">
-              <div className="w-1 flex items-top h-1 rotate-45 bg-black "></div>
-              <span className="px-1 text-xl font-bold">{number}</span>
-              <div className="w-1 flex items-top h-1 rotate-45 bg-black "></div>
-            </div>
-          </div>
+      <div className="flex w-full items-center justify-between rounded-xl border border-light-200 bg-snow-50/90 px-4 py-3 text-light-700 backdrop-blur-md dark:border-night-100 dark:bg-night-200/90 dark:text-snow-100">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: bgColor || "#f66000" }}
+          />
+          <span className="shrink-0 text-sm font-semibold">{name}</span>
+          <span className="hidden shrink-0 text-xs text-light-500 dark:text-night-50 sm:inline">
+            {date.day} {date.month} {date.year}
+          </span>
+          {hasNext && (
+            <button
+              type="button"
+              onClick={onNext}
+              className="ml-2 flex min-w-0 items-center gap-1 truncate text-xs text-light-400 transition-colors hover:text-futureOrange-500 dark:text-night-50"
+            >
+              <span className="truncate">Weiter scrollen für mehr</span>
+              <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+                <path d="M4 7l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
         </div>
-
+        <span className="shrink-0 rounded-full bg-light-100 px-2 py-0.5 font-mono text-xs font-bold text-light-700 dark:bg-night-100 dark:text-snow-100">
+          {number}
+        </span>
       </div>
     </div>
   );
 }
-const renderPlusSign = () => (
-  <div className='text-[30px] text-gray-500 font-serif'>+</div>
-);
-

@@ -89,6 +89,10 @@ const config: Config = {
         },
         futureOrange: {
           50: "var(--futureOrange-50)",
+          100: "var(--futureOrange-100)",
+          500: "var(--futureOrange-500)",
+          600: "var(--futureOrange-600)",
+          700: "var(--futureOrange-700)",
         },
       },
       fontWeight: {
@@ -118,7 +122,7 @@ const config: Config = {
         ThedusWide: ["ThedusWide", "monospace"],
         Hack: ["Hack", "monospace"],
         DMMono: ["DMMono", "monospace"],
-        sans: ["Helvetica", "Arial", "sans-serif"],
+        sans: ["Inter", "Helvetica", "Arial", "sans-serif"],
         inter: ["Inter", "sans-serif"],
       },
       gridTemplateColumns: {

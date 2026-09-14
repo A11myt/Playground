@@ -1,4 +1,3 @@
-import { useState } from "react";
 export default function Dictionary({
     modals,
     openModal,
@@ -10,17 +9,32 @@ export default function Dictionary({
 }) {
 
     return (
-        <div className="h-full flex-none flex items-center flex-col">
-            <div className="w-full h-full grid  bg-white/20 backdrop-blur-md">
-                <div className="p-4 flex flex-col gap-2 backdrop-blur-lg border-r border-gray-300 ">
-                    {modals.map((modal, index) => (
-                        <button className={`w-full justify-start flex font-inter transition-all duration-200 ease-in-out ${activeModal == modal.number && "group shadow-lg pl-2"} hover:pl-2`} onClick={() => openModal(modal.number)}>
-                            <span style={{ transform: "skewX(-15deg)" }} className="bg-black mr-[-10px] rounded-t font-bold rounded-bl px-2  border-b-2 border-black text-gray-100"> {modal.number} </span>
-                            <span className="w-full flex justify-start px-4 border-b-2 font-regular hover:bg-gray-100/50 rounded-tr-lg text-gray-800  border-black"> {modal.name} </span>
+        <nav className="h-full w-full border-b border-light-200 bg-snow-100/60 dark:border-night-100 dark:bg-night-200/60 sm:border-b-0 sm:border-r">
+            <div className="flex flex-row gap-1 overflow-x-auto p-2 sm:flex-col sm:gap-1 sm:overflow-visible sm:p-3">
+                {modals.map((modal) => {
+                    const isActive = activeModal === modal.number;
+                    return (
+                        <button
+                            key={modal.number}
+                            onClick={() => openModal(modal.number)}
+                            className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors sm:shrink ${isActive
+                                ? "bg-futureOrange-50 text-futureOrange-700 dark:bg-futureOrange-500/10 dark:text-futureOrange-500"
+                                : "text-light-600 hover:bg-snow-200/70 dark:text-snow-100 dark:hover:bg-night-100"
+                                }`}
+                        >
+                            <span
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${isActive
+                                    ? "bg-futureOrange-500 text-white"
+                                    : "bg-light-200 text-light-700 dark:bg-night-50 dark:text-snow-50"
+                                    }`}
+                            >
+                                {modal.number}
+                            </span>
+                            <span className="whitespace-nowrap">{modal.name}</span>
                         </button>
-                    ))}
-                </div>
+                    );
+                })}
             </div>
-        </div >
+        </nav>
     );
 }

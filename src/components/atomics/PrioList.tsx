@@ -1,12 +1,129 @@
-import React, { useEffect } from "react";
-import { ICallback } from "../interfaces/Interfaces";
+import React, { useState } from "react";
+
+type Priority = 1 | 2 | 3;
+
+interface PrioItem {
+  id: number;
+  text: string;
+  priority: Priority;
+  done: boolean;
+}
+
+const PRIORITY_LABEL: Record<Priority, string> = {
+  3: "Hoch",
+  2: "Mittel",
+  1: "Niedrig",
+};
+
+const PRIORITY_STYLE: Record<Priority, string> = {
+  3: "bg-futureOrange-500 text-white",
+  2: "bg-blue-300 text-white",
+  1: "bg-light-200 text-light-700 dark:bg-night-100 dark:text-snow-100",
+};
+
+let nextId = 4;
 
 export default function PrioList() {
+  const [items, setItems] = useState<PrioItem[]>([
+    { id: 1, text: "Portfolio-Projekt aufräumen", priority: 3, done: false },
+    { id: 2, text: "Storybook-Stories schreiben", priority: 2, done: false },
+    { id: 3, text: "Kaffee holen", priority: 1, done: true },
+  ]);
+  const [text, setText] = useState("");
+  const [priority, setPriority] = useState<Priority>(2);
+
+  const addItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setItems((prev) => [...prev, { id: nextId++, text: trimmed, priority, done: false }]);
+    setText("");
+  };
+
+  const toggleDone = (id: number) => {
+    setItems((prev) => prev.map((item) => (item.id === id ? { ...item, done: !item.done } : item)));
+  };
+
+  const removeItem = (id: number) => {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const sortedItems = [...items].sort((a, b) => b.priority - a.priority || a.id - b.id);
+  const openCount = items.filter((item) => !item.done).length;
 
   return (
-    <div className="p-2 h-full">
-      test
+    <div className="flex h-full w-full flex-col gap-4">
+      <form onSubmit={addItem} className="flex gap-2">
+        <input
+          type="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Neue Aufgabe hinzufügen…"
+          className="min-w-0 flex-1 rounded-md border border-light-200 bg-white px-3 py-2 text-sm text-light-900 placeholder:text-light-400 focus:border-futureOrange-500 focus:outline-none dark:border-night-100 dark:bg-night-300 dark:text-snow-50 dark:placeholder:text-night-50"
+        />
+        <select
+          value={priority}
+          onChange={(e) => setPriority(Number(e.target.value) as Priority)}
+          className="rounded-md border border-light-200 bg-white px-2 text-sm text-light-900 focus:border-futureOrange-500 focus:outline-none dark:border-night-100 dark:bg-night-300 dark:text-snow-50"
+        >
+          <option value={3}>Hoch</option>
+          <option value={2}>Mittel</option>
+          <option value={1}>Niedrig</option>
+        </select>
+        <button
+          type="submit"
+          className="shrink-0 rounded-md bg-futureOrange-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-futureOrange-600"
+        >
+          Hinzufügen
+        </button>
+      </form>
+
+      <p className="text-xs text-light-500 dark:text-night-50">
+        {openCount} offen · {items.length - openCount} erledigt
+      </p>
+
+      <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto">
+        {sortedItems.map((item) => (
+          <li
+            key={item.id}
+            className="flex items-center gap-3 rounded-md border border-light-200 bg-white px-3 py-2 dark:border-night-100 dark:bg-night-300"
+          >
+            <button
+              type="button"
+              aria-label={item.done ? "Als offen markieren" : "Als erledigt markieren"}
+              onClick={() => toggleDone(item.id)}
+              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-bold transition-colors ${item.done
+                ? "border-futureOrange-500 bg-futureOrange-500 text-white"
+                : "border-light-300 text-transparent dark:border-night-50"
+                }`}
+            >
+              ✓
+            </button>
+            <span
+              className={`min-w-0 flex-1 truncate text-sm ${item.done ? "text-light-400 line-through dark:text-night-50" : "text-light-900 dark:text-snow-50"
+                }`}
+            >
+              {item.text}
+            </span>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${PRIORITY_STYLE[item.priority]}`}>
+              {PRIORITY_LABEL[item.priority]}
+            </span>
+            <button
+              type="button"
+              aria-label="Aufgabe löschen"
+              onClick={() => removeItem(item.id)}
+              className="shrink-0 text-light-400 transition-colors hover:text-futureOrange-500 dark:text-night-50"
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+        {sortedItems.length === 0 && (
+          <li className="py-6 text-center text-sm text-light-400 dark:text-night-50">
+            Keine Aufgaben — leg oben eine an.
+          </li>
+        )}
+      </ul>
     </div>
   );
 }
-

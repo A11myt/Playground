@@ -72,7 +72,7 @@ export default function Calculator() {
 
   return (
     <div className="flex items-center justify-center w-full h-full flex-col">
-      <div className="flex items-center justify-center shadow-lg w-1/5 h-auto p-4 flex-col rounded-md bg-white">
+      <div className="flex w-full max-w-xs flex-col items-center justify-center rounded-md bg-white p-4 shadow-lg">
 
         <input className="text-end w-full h-10 bg-gray-200 m-2 px-2 rounded-md font-bold" disabled type="text" value={displayValue} />
         <div className="grid grid-cols-4 gap-2 w-full">
