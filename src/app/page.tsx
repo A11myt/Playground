@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Menu from "@/components/atomics/radialMenu";
 import TextCutter from "@/components/molecules/TextCutter";
 import PrioList from "@/components/atomics/PrioList";
@@ -11,6 +11,7 @@ import ToolPager from "@/components/molecules/ToolPager";
 import ScrollAnimation from "@/components/atomics/ScrollAnimation";
 import Colors from "@/components/atomics/Colors";
 import PizzaCalc from "@/tools/PizzaCalc";
+import { hashForTool, toolFromHash } from "@/lib/deepLink";
 
 // Rendered by ToolPager itself (see `isOverview` below) — never mounted directly.
 const NoComponent = () => null;
@@ -30,6 +31,33 @@ export default function Home() {
   const [modals, setModals] = useState<IModal[]>([]);
   const [currentModal, setCurrentModal] = useState<number>(1);
 
+  // Deep links: `/#calculator` or `/#5` opens a tool directly, and the hash
+  // follows the current tool so the address bar can be copied and shared.
+  const hashSynced = useRef(false);
+
+  useEffect(() => {
+    const applyHash = () => {
+      const fromHash = toolFromHash(window.location.hash, modalConfigs);
+      if (fromHash !== null) setCurrentModal(fromHash);
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, []);
+
+  useEffect(() => {
+    // Skip the very first run, otherwise the initial page 1 would wipe the
+    // hash before the effect above has applied it.
+    if (!hashSynced.current) {
+      hashSynced.current = true;
+      return;
+    }
+    const hash = hashForTool(currentModal, modalConfigs);
+    if (hash === window.location.hash) return;
+    const { pathname, search } = window.location;
+    window.history.replaceState(null, "", `${pathname}${search}${hash}`);
+  }, [currentModal]);
+
   const toggleDarkMode = () => {
     if (isDarkMode) {
       window.document.documentElement.classList.remove("dark");
@@ -43,12 +71,10 @@ export default function Home() {
 
   const [isDarkMode, setIsDarkMode] = useState(false);
 
+  // The class itself is already set by the theme script in layout.tsx;
+  // only sync the toggle icon here.
   useEffect(() => {
-    const theme = localStorage.getItem("theme");
-    if (theme === "dark") {
-      window.document.documentElement.classList.add("dark");
-      setIsDarkMode(true);
-    }
+    setIsDarkMode(document.documentElement.classList.contains("dark"));
   }, []);
 
 
@@ -68,7 +94,7 @@ export default function Home() {
   };
 
   return (
-    <div className={`flex flex-col w-full h-full ${isDarkMode ? 'dark' : ''}`}>
+    <div className="flex flex-col w-full h-full">
       <div className="relative h-full w-full overflow-hidden bg-snow-100 dark:bg-night-300">
         <Navbar color="" pages={modals.length} onClick={() => setCurrentModal(1)} toggleDarkMode={toggleDarkMode} isDarkMode={isDarkMode} />
         <div className="flex h-[calc(100%-55px)] w-full flex-col sm:flex-row">
