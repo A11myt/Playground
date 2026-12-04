@@ -33,7 +33,7 @@ export default function Modal({
           />
           <span className="shrink-0 text-sm font-semibold">{name}</span>
           <span className="hidden shrink-0 text-xs text-light-500 dark:text-night-50 sm:inline">
-            {date.day} {date.month} {date.year}
+            {date.month} {date.day} {date.year}
           </span>
           {hasNext && (
             <button
