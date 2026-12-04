@@ -12,6 +12,18 @@ export interface IToolPage {
   isOverview?: boolean;
 }
 
+/** True if an element between target and boundary can still scroll in the wheel direction. */
+export function canScrollInside(target: HTMLElement | null, boundary: HTMLElement, deltaY: number): boolean {
+  for (let el = target; el && el !== boundary; el = el.parentElement) {
+    const { overflowY } = getComputedStyle(el);
+    if (overflowY !== "auto" && overflowY !== "scroll") continue;
+    if (el.scrollHeight <= el.clientHeight) continue;
+    if (deltaY > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+    if (deltaY < 0 && el.scrollTop > 0) return true;
+  }
+  return false;
+}
+
 export default function ToolPager({
   tools,
   current,
@@ -43,6 +55,9 @@ export default function ToolPager({
 
   const handleWheel = (e: React.WheelEvent) => {
     if (isAnimating.current) return;
+    // Let tools with their own scroll area (Scroll Animation, long lists)
+    // scroll first; only flip the page once they hit the top/bottom.
+    if (canScrollInside(e.target as HTMLElement, e.currentTarget as HTMLElement, e.deltaY)) return;
     if (e.deltaY > 20) goTo(current + 1);
     else if (e.deltaY < -20) goTo(current - 1);
   };

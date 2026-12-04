@@ -9,7 +9,9 @@
     "start-server": "next start",
     "lint": "next lint",
     "tailwind-watcher": "npx tailwindcss -i ./src/styles/globals.css -o ./src/tailwind.css --watch",
-    "tailwind": "npx tailwindcss -i ./src/styles/globals.css -o ./src/tailwind.css"
+    "tailwind": "npx tailwindcss -i ./src/styles/globals.css -o ./src/tailwind.css",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@types/jsonwebtoken": "^9.0.4",
@@ -41,6 +43,7 @@
     "@storybook/testing-library": "^0.2.0",
     "autoprefixer": "^10.4.15",
     "eslint-plugin-storybook": "^0.6.13",
-    "postcss": "^8.4.28"
+    "postcss": "^8.4.28",
+    "vitest": "^3.2.7"
   }
 }
