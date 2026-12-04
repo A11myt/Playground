@@ -9,5 +9,10 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       `graphql-request`, `next-themes`: geplant oder weg damit?
 - [ ] **Veröffentlichen?** Falls der Playground ein öffentliches Portfolio
       werden soll: Hosting (z. B. Vercel) und Domain sind deine Entscheidung.
-- [ ] **CI-Workflow** (lint, test, build) braucht einen Token mit
-      `workflow`-Scope.
+- [ ] **CI-Workflow** (lint, test, build, e2e) braucht einen Token mit
+      `workflow`-Scope. Mit `npm run e2e` gibt es jetzt auch Browser-Tests,
+      die in CI laufen könnten.
+- [ ] **Lokale `CLAUDE.md` um „Verify“ ergänzen.** Sie ist per `.gitignore`
+      ausgeschlossen, daher kann Claude sie nicht im PR pflegen. Vorschlag:
+      `npm run lint && npm test && npm run tailwind && npm run build && npm run e2e`
+      (wie im README unter „Prüfen“). Oder: `CLAUDE.md` doch einchecken?

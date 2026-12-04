@@ -8,14 +8,11 @@ beschlossen.
 - **Verify-Abschnitt festhalten.** `CLAUDE.md` ist per `.gitignore` lokal.
   Die Prüfschritte stehen jetzt im README („Prüfen“); wer will, kopiert sie in
   die lokale `CLAUDE.md`.
-- **Prio List speichern.** Aufgaben in `localStorage` halten (wie das
-  Farbschema), sonst sind sie nach jedem Reload weg.
-- **Theme ohne Flackern.** Dark Mode wird erst nach dem ersten Render aus
-  `localStorage` gesetzt → kurzer heller Blitz. Lösung: kleines Inline-Script
-  im `<head>` oder `next-themes` (ist schon als Abhängigkeit drin, wird aber
-  nicht genutzt).
-- **Text Cutter: escapte Anführungszeichen.** `\"` innerhalb eines Strings
-  beendet den String fälschlich. Mit Test in `src/lib/textCutter.ts` lösbar.
+- **Dark Mode nach Systemeinstellung**, solange nichts gespeichert ist
+  (`prefers-color-scheme`). Ist eine kleine Änderung am Theme-Script in
+  `layout.tsx`, ändert aber das Standard-Aussehen, daher nicht nebenbei.
+- **Mobile**: Mausrad-Navigation gibt es auf dem Handy nicht; Wischgesten
+  oder Pfeil-Buttons ergänzen. Im Smoke-Test ein Handy-Viewport dazu.
 
 ## Bald
 
@@ -23,13 +20,8 @@ beschlossen.
   braucht keinen API-Key.
 - **Storybook-Stories** für die Bausteine (Storybook 7 ist eingerichtet,
   aber es gibt keine einzige Story).
-- **E2E-Smoke-Test** mit Playwright: Seite laden, jedes Tool anspringen,
-  keine Konsolenfehler. Lokal wurde das für diesen Stand schon per Skript
-  gemacht, es fehlt nur der Einbau ins Repo.
-- **Deep Links**: `/#calculator` oder `?tool=5`, damit man ein Tool direkt
-  verlinken kann.
-- **Mobile**: Mausrad-Navigation gibt es auf dem Handy nicht; Wischgesten
-  oder Pfeil-Buttons ergänzen.
+- **Prio List**: Aufgaben umbenennen, erledigte gesammelt löschen.
+- **Calculator-Verlauf** der letzten Rechnungen (auch in `localStorage`).
 
 ## Aufräumen
 
@@ -38,5 +30,16 @@ beschlossen.
   `next-themes`. Entfernen, sobald klar ist, dass nichts davon geplant ist.
 - `package.json` heißt noch `"buisness"`.
 - Tool-Datum (`modalDate`) als echtes ISO-Datum speichern statt drei Strings.
+- `tsc --noEmit` meldet einen Fehler in `calculator.test.ts` (Spread über
+  String bei `target: es5`); `next build` prüft die Tests nicht. Lösung:
+  `target` auf `es2017` heben oder `Array.from` im Test.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
+
+## Erledigt (2026-12-04)
+
+- Text Cutter: `\"` beendet keinen String mehr.
+- Prio List bleibt im `localStorage` gespeichert.
+- Dark Mode ohne hellen Blitz beim Laden (Script im `<head>`).
+- Deep Links `/#<tool-name>` und `/#<nummer>`.
+- Playwright-Smoke-Tests (`npm run e2e`).

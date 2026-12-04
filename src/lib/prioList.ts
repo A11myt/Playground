@@ -1,0 +1,58 @@
+export type Priority = 1 | 2 | 3;
+
+export interface PrioItem {
+  id: number;
+  text: string;
+  priority: Priority;
+  done: boolean;
+}
+
+export const PRIO_STORAGE_KEY = "prioList.items";
+
+export const DEFAULT_PRIO_ITEMS: PrioItem[] = [
+  { id: 1, text: "Portfolio-Projekt aufräumen", priority: 3, done: false },
+  { id: 2, text: "Storybook-Stories schreiben", priority: 2, done: false },
+  { id: 3, text: "Kaffee holen", priority: 1, done: true },
+];
+
+function isPrioItem(value: unknown): value is PrioItem {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.id === "number" &&
+    Number.isFinite(v.id) &&
+    typeof v.text === "string" &&
+    (v.priority === 1 || v.priority === 2 || v.priority === 3) &&
+    typeof v.done === "boolean"
+  );
+}
+
+/**
+ * Parses the stored JSON. Returns `null` if nothing usable is stored (missing,
+ * broken JSON, wrong shape), so the caller can fall back to the defaults.
+ * Single invalid entries are dropped instead of discarding the whole list.
+ */
+export function parsePrioItems(raw: string | null): PrioItem[] | null {
+  if (raw === null) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(data)) return null;
+  return data.filter(isPrioItem).map(({ id, text, priority, done }) => ({ id, text, priority, done }));
+}
+
+export function serializePrioItems(items: PrioItem[]): string {
+  return JSON.stringify(items);
+}
+
+export function nextPrioId(items: PrioItem[]): number {
+  return items.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+}
+
+/** Highest priority first, within a priority in creation order. */
+export function sortPrioItems(items: PrioItem[]): PrioItem[] {
+  return [...items].sort((a, b) => b.priority - a.priority || a.id - b.id);
+}

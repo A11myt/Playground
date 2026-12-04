@@ -1,13 +1,14 @@
-import React, { useState } from "react";
-
-type Priority = 1 | 2 | 3;
-
-interface PrioItem {
-  id: number;
-  text: string;
-  priority: Priority;
-  done: boolean;
-}
+import React, { useEffect, useState } from "react";
+import {
+  DEFAULT_PRIO_ITEMS,
+  PRIO_STORAGE_KEY,
+  nextPrioId,
+  parsePrioItems,
+  serializePrioItems,
+  sortPrioItems,
+  type Priority,
+  type PrioItem,
+} from "@/lib/prioList";
 
 const PRIORITY_LABEL: Record<Priority, string> = {
   3: "Hoch",
@@ -21,14 +22,35 @@ const PRIORITY_STYLE: Record<Priority, string> = {
   1: "bg-light-200 text-light-700 dark:bg-night-100 dark:text-snow-100",
 };
 
-let nextId = 4;
+function readStoredItems(): PrioItem[] | null {
+  try {
+    return parsePrioItems(localStorage.getItem(PRIO_STORAGE_KEY));
+  } catch {
+    return null; // storage blocked (privacy mode etc.)
+  }
+}
 
 export default function PrioList() {
-  const [items, setItems] = useState<PrioItem[]>([
-    { id: 1, text: "Portfolio-Projekt aufräumen", priority: 3, done: false },
-    { id: 2, text: "Storybook-Stories schreiben", priority: 2, done: false },
-    { id: 3, text: "Kaffee holen", priority: 1, done: true },
-  ]);
+  const [items, setItems] = useState<PrioItem[]>(DEFAULT_PRIO_ITEMS);
+  // Storage is only read after mount (the page is pre-rendered on the
+  // server). Until then nothing is written, so the defaults never overwrite
+  // a stored list.
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const stored = readStoredItems();
+    if (stored) setItems(stored);
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(PRIO_STORAGE_KEY, serializePrioItems(items));
+    } catch {
+      // Quota or blocked storage: the list still works, just not persisted.
+    }
+  }, [items, loaded]);
   const [text, setText] = useState("");
   const [priority, setPriority] = useState<Priority>(2);
 
@@ -36,7 +58,7 @@ export default function PrioList() {
     e.preventDefault();
     const trimmed = text.trim();
     if (!trimmed) return;
-    setItems((prev) => [...prev, { id: nextId++, text: trimmed, priority, done: false }]);
+    setItems((prev) => [...prev, { id: nextPrioId(prev), text: trimmed, priority, done: false }]);
     setText("");
   };
 
@@ -48,7 +70,7 @@ export default function PrioList() {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const sortedItems = [...items].sort((a, b) => b.priority - a.priority || a.id - b.id);
+  const sortedItems = sortPrioItems(items);
   const openCount = items.filter((item) => !item.done).length;
 
   return (
