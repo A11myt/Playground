@@ -11,7 +11,8 @@
     "tailwind-watcher": "npx tailwindcss -i ./src/styles/globals.css -o ./src/tailwind.css --watch",
     "tailwind": "npx tailwindcss -i ./src/styles/globals.css -o ./src/tailwind.css",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@types/jsonwebtoken": "^9.0.4",
@@ -31,6 +32,7 @@
     "typescript": "5.1.6"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@storybook/addon-essentials": "^7.3.2",
     "@storybook/addon-interactions": "^7.3.2",
     "@storybook/addon-links": "^7.3.2",
