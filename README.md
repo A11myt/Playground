@@ -3,14 +3,15 @@
 Persönlicher Frontend-Spielplatz: kleine Tools und UI-Experimente in einer
 Next.js-App, die man per Seitenleiste, Mausrad oder Zifferntasten (1–9)
 durchblättert. Mit Dark Mode (Nord-Farben) und eigener Farbpalette.
+Jedes Tool ist direkt verlinkbar, z. B. `/#calculator` oder `/#5`.
 
 ## Tools
 
 | # | Tool | Was es macht |
 |---|------|--------------|
 | 1 | Übersicht | Kacheln aller Tools, Klick oder Ziffer springt hin |
-| 2 | Text Cutter | Entfernt Leerzeichen außerhalb von `"…"` (z. B. JSON kompakt machen), mit Kopieren-Button |
-| 3 | Prio List | Mini-Aufgabenliste mit drei Prioritäten |
+| 2 | Text Cutter | Entfernt Leerzeichen außerhalb von `"…"` (z. B. JSON kompakt machen, `\"` zählt als Teil des Strings), mit Kopieren-Button |
+| 3 | Prio List | Mini-Aufgabenliste mit drei Prioritäten, bleibt im Browser gespeichert |
 | 4 | Radial Menu | Kreisförmiges Kontextmenü mit Animation |
 | 5 | Calculator | Taschenrechner mit Kettenrechnung, `%` wie am Tischrechner, Tastatur nach Klick in den Rechner |
 | 6 | Pizza Calc | Vergleicht zwei Pizzen nach Preis pro cm² |
@@ -20,7 +21,7 @@ durchblättert. Mit Dark Mode (Nord-Farben) und eigener Farbpalette.
 ## Stack
 
 Next.js 13 (App Router), React 18, TypeScript, Tailwind CSS 3, Vitest,
-Storybook 7 (eingerichtet, noch ohne Stories).
+Playwright (Smoke-Tests), Storybook 7 (eingerichtet, noch ohne Stories).
 
 ## Loslegen
 
@@ -40,7 +41,13 @@ sondern als `src/tailwind.css` vorgebaut).
 npm run lint
 npm test           # Vitest, reine Logik in src/lib
 npm run tailwind && npm run build
+npm run e2e        # Playwright gegen den Build (startet next start auf :3100)
 ```
+
+Die Smoke-Tests (`e2e/smoke.spec.ts`) öffnen jedes Tool, prüfen auf
+Konsolenfehler und decken Deep Links, Dark Mode vor der Hydration, das
+Speichern der Prio List und den Text Cutter ab. Einmalig nötig:
+`npx playwright install chromium` (auf der claude-box schon vorhanden).
 
 ## Aufbau
 
@@ -49,9 +56,11 @@ src/app/          Layout, Seite, Navbar, Modal-Rahmen
 src/components/   atomics / molecules (Tools und UI-Bausteine)
 src/tools/        größere Tools (PizzaCalc)
 src/lib/          reine Logik ohne React, mit Tests in src/lib/__tests__
+e2e/              Playwright-Smoke-Tests
 ```
 
 Neues Tool: Komponente anlegen, in `src/app/page.tsx` in `modalConfigs`
-eintragen. Rechenlogik am besten nach `src/lib/` und dort testen.
+eintragen (der Deep Link ergibt sich aus dem Namen) und den Namen in die
+Liste im ersten Smoke-Test aufnehmen. Rechenlogik am besten nach `src/lib/` und dort testen.
 
 Ideen und nächste Schritte: [docs/ROADMAP.md](docs/ROADMAP.md).
