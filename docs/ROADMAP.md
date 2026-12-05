@@ -17,13 +17,14 @@ beschlossen.
 
 ## Bald
 
-- **Weather ausbauen:** stündlicher Verlauf für heute, mehrere gemerkte Orte,
-  Einheit °F umschaltbar.
+- **Weather ausbauen:** mehrere gemerkte Orte, Wind in mph passend zu °F,
+  Regenradar/Warnungen (Open-Meteo hat keine Warnungen, bräuchte DWD-API).
 - **Storybook-Stories** für die Bausteine (Storybook 7 ist eingerichtet,
   aber es gibt keine einzige Story).
 - **Prio List**: Reihenfolge innerhalb einer Priorität per Ziehen ändern,
   optional Fälligkeitsdatum.
-- **Calculator**: Verlauf als Text kopieren; `±`-Taste.
+- **Calculator**: Klammern oder Punkt-vor-Strich (heute wie ein Tischrechner
+  strikt von links nach rechts).
 
 ## Aufräumen
 
@@ -34,6 +35,14 @@ beschlossen.
 - Tool-Datum (`modalDate`) als echtes ISO-Datum speichern statt drei Strings.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
+
+## Erledigt (2026-12-05, dritter Lauf)
+
+- Weather: stündliche Vorhersage für die nächsten 24 Stunden ab der aktuellen
+  Stunde des Orts (seitlich scrollbar, Wischen darüber blättert nicht um),
+  °C/°F-Umschalter (wird lokal umgerechnet, kein neuer Abruf; gemerkt).
+- Calculator: `±`-Taste (auch F9), Verlauf „Kopieren“ als Text, älteste
+  Rechnung zuerst.
 
 ## Erledigt (2026-12-05, zweiter Lauf)
 

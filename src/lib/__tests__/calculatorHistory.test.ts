@@ -5,6 +5,7 @@ import {
   CalculatorHistoryAction,
   CalculatorWithHistory,
   calculatorWithHistoryReducer,
+  historyToText,
   initialCalculatorWithHistory,
   parseHistory,
 } from "../calculatorHistory";
@@ -92,5 +93,15 @@ describe("parseHistory", () => {
   it("caps a too-long stored list", () => {
     const entries = Array.from({ length: 30 }, () => ({ a: "1", operator: "+", b: "1", result: "2" }));
     expect(parseHistory(JSON.stringify(entries))).toHaveLength(CALC_HISTORY_LIMIT);
+  });
+});
+
+describe("historyToText", () => {
+  it("lists calculations oldest first with the display operators", () => {
+    const state = press("C9/4=C7-10=C6*7=", press("12+30="));
+    expect(historyToText(state.history)).toBe("12 + 30 = 42\n9 ÷ 4 = 2.25\n7 − 10 = -3\n6 × 7 = 42");
+  });
+  it("is empty for an empty history", () => {
+    expect(historyToText([])).toBe("");
   });
 });

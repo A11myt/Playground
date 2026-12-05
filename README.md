@@ -19,11 +19,11 @@ Abstände für Notch und Home-Leiste. Kein Service Worker, also kein Offline-Mod
 | 2 | Text Cutter | Entfernt Leerzeichen außerhalb von `"…"` (z. B. JSON kompakt machen, `\"` zählt als Teil des Strings), mit Kopieren-Button |
 | 3 | Prio List | Mini-Aufgabenliste mit drei Prioritäten, bleibt im Browser gespeichert. Text antippen = umbenennen, Prioritäts-Badge antippen = Hoch → Mittel → Niedrig, „Erledigte löschen“ räumt auf |
 | 4 | Radial Menu | Kreisförmiges Kontextmenü mit Animation |
-| 5 | Calculator | Taschenrechner mit Kettenrechnung, `%` wie am Tischrechner, Tastatur nach Klick in den Rechner, Verlauf der letzten 10 Rechnungen (gespeichert, Eintrag antippen übernimmt das Ergebnis) |
+| 5 | Calculator | Taschenrechner mit Kettenrechnung, `%` wie am Tischrechner, Tastatur nach Klick in den Rechner, `±`-Taste (Tastatur: F9), Verlauf der letzten 10 Rechnungen (gespeichert, Eintrag antippen übernimmt das Ergebnis, „Kopieren“ legt ihn als Text in die Zwischenablage) |
 | 6 | Pizza Calc | Vergleicht zwei Pizzen nach Preis pro cm² |
 | 7 | Scroll Animation | CSS `animation-timeline: view()` zum Einblenden beim Scrollen |
 | 8 | Colors | Komplette Palette aus `tailwind.config.ts`, Klick kopiert die Klasse |
-| 9 | Weather | Aktuelles Wetter und 7 Tage Vorhersage (Open-Meteo, ohne API-Key), Ortssuche oder eigener Standort, merkt sich den letzten Ort |
+| 9 | Weather | Aktuelles Wetter, die nächsten 24 Stunden (seitlich scrollbar) und 7 Tage Vorhersage (Open-Meteo, ohne API-Key), Ortssuche oder eigener Standort, °C/°F umschaltbar; merkt sich Ort und Einheit |
 
 ## Stack
 
