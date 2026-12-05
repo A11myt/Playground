@@ -18,7 +18,7 @@ test("every tool can be opened via number keys without errors", async ({ page })
   await page.goto("/");
   await expect(page.getByText("Playground").first()).toBeVisible();
 
-  const tools = ["Text Cutter", "Prio List", "Radial Menu", "Calculator", "Pizza Calc", "Scroll Animation", "Colors"];
+  const tools = ["Text Cutter", "Prio List", "Radial Menu", "Calculator", "Pizza Calc", "Scroll Animation", "Colors", "Weather"];
   for (const [i, name] of tools.entries()) {
     await page.keyboard.press(String(i + 2));
     await expect(activePage(page)).toContainText(name);
@@ -84,7 +84,7 @@ test("arrow, page and Home/End keys flip pages; footer buttons too", async ({ pa
   await expect(page).toHaveURL(/#prio-list$/);
   await page.waitForTimeout(550);
   await page.keyboard.press("End");
-  await expect(page).toHaveURL(/#colors$/);
+  await expect(page).toHaveURL(/#weather$/);
   await page.waitForTimeout(550);
   await page.keyboard.press("Home");
   await expect(page).toHaveURL(/\/$/);
@@ -94,7 +94,7 @@ test("arrow, page and Home/End keys flip pages; footer buttons too", async ({ pa
   await expect(footer.getByRole("button", { name: "Vorheriges Tool" })).toBeDisabled();
   await footer.getByRole("button", { name: "Nächstes Tool" }).click();
   await expect(page).toHaveURL(/#text-cutter$/);
-  await expect(page.locator("[data-page-announcer]")).toHaveText("Text Cutter, Tool 2 von 8");
+  await expect(page.locator("[data-page-announcer]")).toHaveText("Text Cutter, Tool 2 von 9");
   await page.waitForTimeout(550);
   await activePage(page).locator("[data-tool-footer]").getByRole("button", { name: "Vorheriges Tool" }).click();
   await expect(page).toHaveURL(/\/$/);

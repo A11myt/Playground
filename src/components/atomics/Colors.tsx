@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import tailwindConfig from "../../../tailwind.config";
+import { cssVarName, swatchColor, toHex } from "@/lib/colors";
 
 type Scale = Record<string, string>;
 
@@ -8,18 +9,6 @@ type Scale = Record<string, string>;
 const palette = Object.entries(
   (tailwindConfig.theme?.extend?.colors ?? {}) as Record<string, Scale>
 );
-
-/** "var(--snow-50)" → "--snow-50" */
-function cssVarName(value: string): string | null {
-  const match = /^var\((--[^)]+)\)$/.exec(value);
-  return match ? match[1] : null;
-}
-
-/** The CSS minifier shortens #ee8844 to #e84; show the full form again. */
-function expandHex(value: string): string {
-  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(value);
-  return (short ? `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}` : value).toLowerCase();
-}
 
 export default function Colors() {
   const [resolved, setResolved] = useState<Record<string, string>>({});
@@ -32,7 +21,7 @@ export default function Colors() {
     for (const [, scale] of palette) {
       for (const value of Object.values(scale)) {
         const name = cssVarName(value);
-        if (name) values[name] = expandHex(style.getPropertyValue(name).trim());
+        if (name) values[name] = toHex(style.getPropertyValue(name)) ?? "";
       }
     }
     setResolved(values);
@@ -60,7 +49,7 @@ export default function Colors() {
             {Object.entries(scale).map(([step, value]) => {
               const className = `${name}-${step}`;
               const varName = cssVarName(value);
-              const hex = varName ? resolved[varName] : value;
+              const hex = varName ? resolved[varName] : toHex(value);
               return (
                 <button
                   key={step}
@@ -71,7 +60,7 @@ export default function Colors() {
                 >
                   <span
                     className="h-12 w-12 rounded-lg border border-light-200 shadow-sm transition-transform hover:scale-105 dark:border-night-100"
-                    style={{ backgroundColor: value }}
+                    style={{ backgroundColor: swatchColor(value) }}
                   />
                   <span className="font-semibold">{copied === `bg-${className}` ? "kopiert" : step}</span>
                   <span className="font-mono text-light-500 dark:text-snow-200">{hex || "–"}</span>

@@ -1,0 +1,7 @@
+{
+  "results": [
+    { "name": "Freiburg im Breisgau", "admin1": "Baden-Württemberg", "country": "Deutschland", "latitude": 47.9959, "longitude": 7.85222 },
+    { "name": "Freiburg", "admin1": "Niedersachsen", "country": "Deutschland", "latitude": 53.82529, "longitude": 9.28803 }
+  ],
+  "generationtime_ms": 0.6
+}
