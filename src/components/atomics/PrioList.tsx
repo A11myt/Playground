@@ -2,6 +2,10 @@ import React, { useEffect, useState } from "react";
 import {
   DEFAULT_PRIO_ITEMS,
   PRIO_STORAGE_KEY,
+  clearDoneItems,
+  cyclePriority,
+  nextPriority,
+  renamePrioItem,
   nextPrioId,
   parsePrioItems,
   serializePrioItems,
@@ -70,8 +74,25 @@ export default function PrioList() {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
+  // Inline rename: tap the text, Enter or leaving the field saves, Esc cancels.
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+
+  const startEdit = (item: PrioItem) => {
+    setEditingId(item.id);
+    setDraft(item.text);
+  };
+
+  const commitEdit = () => {
+    if (editingId === null) return;
+    const id = editingId;
+    setItems((prev) => renamePrioItem(prev, id, draft));
+    setEditingId(null);
+  };
+
   const sortedItems = sortPrioItems(items);
   const openCount = items.filter((item) => !item.done).length;
+  const doneCount = items.length - openCount;
 
   return (
     <div className="flex h-full w-full flex-col gap-4">
@@ -102,9 +123,20 @@ export default function PrioList() {
         </button>
       </form>
 
-      <p className="text-xs text-light-500 dark:text-snow-300">
-        {openCount} offen · {items.length - openCount} erledigt
-      </p>
+      <div className="flex min-h-[24px] items-center justify-between gap-2 text-xs text-light-500 dark:text-snow-300">
+        <p>
+          {openCount} offen · {doneCount} erledigt
+        </p>
+        {doneCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setItems(clearDoneItems)}
+            className="-my-2 min-h-[40px] px-1 font-semibold text-futureOrange-600 transition-colors hover:text-futureOrange-500 dark:text-futureOrange-500"
+          >
+            Erledigte löschen
+          </button>
+        )}
+      </div>
 
       <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto">
         {sortedItems.map((item) => (
@@ -128,15 +160,47 @@ export default function PrioList() {
                 ✓
               </span>
             </button>
-            <span
-              className={`min-w-0 flex-1 truncate text-sm ${item.done ? "text-light-400 line-through dark:text-snow-300" : "text-light-900 dark:text-snow-50"
-                }`}
+            {editingId === item.id ? (
+              <input
+                type="text"
+                value={draft}
+                autoFocus
+                aria-label="Aufgabe umbenennen"
+                enterKeyHint="done"
+                onChange={(e) => setDraft(e.target.value)}
+                onBlur={commitEdit}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    commitEdit();
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    setEditingId(null);
+                  }
+                }}
+                className="-my-1 min-w-0 flex-1 rounded border touch:-my-2.5 touch:min-h-[40px] border-futureOrange-500 bg-white px-2 py-1 text-sm text-light-900 focus:outline-none touch:text-base dark:bg-night-200 dark:text-snow-50"
+              />
+            ) : (
+              <button
+                type="button"
+                title="Zum Umbenennen antippen"
+                onClick={() => startEdit(item)}
+                className={`-my-2.5 min-h-[40px] min-w-0 flex-1 truncate text-left text-sm pointer-fine:my-0 pointer-fine:min-h-0 ${item.done ? "text-light-400 line-through dark:text-snow-300" : "text-light-900 dark:text-snow-50"
+                  }`}
+              >
+                {item.text}
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={`Priorität ${PRIORITY_LABEL[item.priority]}, ändern zu ${PRIORITY_LABEL[nextPriority(item.priority)]}`}
+              onClick={() => setItems((prev) => cyclePriority(prev, item.id))}
+              className="group -my-2.5 flex h-10 min-w-[40px] shrink-0 items-center justify-center pointer-fine:my-0 pointer-fine:h-auto"
             >
-              {item.text}
-            </span>
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${PRIORITY_STYLE[item.priority]}`}>
-              {PRIORITY_LABEL[item.priority]}
-            </span>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition-opacity group-hover:opacity-80 ${PRIORITY_STYLE[item.priority]}`}>
+                {PRIORITY_LABEL[item.priority]}
+              </span>
+            </button>
             <button
               type="button"
               aria-label="Aufgabe löschen"

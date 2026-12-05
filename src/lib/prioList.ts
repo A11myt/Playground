@@ -56,3 +56,23 @@ export function nextPrioId(items: PrioItem[]): number {
 export function sortPrioItems(items: PrioItem[]): PrioItem[] {
   return [...items].sort((a, b) => b.priority - a.priority || a.id - b.id);
 }
+
+/** Trims the new text; empty text keeps the old one (no accidental blank tasks). */
+export function renamePrioItem(items: PrioItem[], id: number, text: string): PrioItem[] {
+  const trimmed = text.trim();
+  if (!trimmed) return items;
+  return items.map((item) => (item.id === id ? { ...item, text: trimmed } : item));
+}
+
+/** Hoch → Mittel → Niedrig → Hoch. */
+export function nextPriority(priority: Priority): Priority {
+  return priority === 1 ? 3 : ((priority - 1) as Priority);
+}
+
+export function cyclePriority(items: PrioItem[], id: number): PrioItem[] {
+  return items.map((item) => (item.id === id ? { ...item, priority: nextPriority(item.priority) } : item));
+}
+
+export function clearDoneItems(items: PrioItem[]): PrioItem[] {
+  return items.filter((item) => !item.done);
+}

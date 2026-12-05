@@ -33,3 +33,8 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       Icon und Name „Playground“ ok? Als App: Kopfzeile nicht unter der
       Notch, Fußleiste nicht unter der Home-Leiste? Dark Mode folgt dem
       Handy, bis du den Knopf drückst. Pizza Calc öffnet die Zahlentastatur?
+- [ ] **Prio List und Calculator-Verlauf ausprobieren** (PR „Prio List
+      bearbeiten, Calculator-Verlauf“): Ist „Text antippen = umbenennen“
+      intuitiv genug, oder lieber ein Stift-Symbol? Soll „Erledigte löschen“
+      nachfragen (aktuell sofort, ohne Rückgängig)? Verlauf: 10 Einträge
+      genug?

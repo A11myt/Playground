@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PRIO_ITEMS,
+  clearDoneItems,
+  cyclePriority,
+  nextPriority,
+  renamePrioItem,
   nextPrioId,
   parsePrioItems,
   serializePrioItems,
@@ -60,5 +64,51 @@ describe("sortPrioItems", () => {
     ];
     expect(sortPrioItems(items).map((i) => i.id)).toEqual([1, 3, 2]);
     expect(items[0].id).toBe(2);
+  });
+});
+
+describe("renamePrioItem", () => {
+  const items: PrioItem[] = [
+    { id: 1, text: "alt", priority: 2, done: false },
+    { id: 2, text: "andere", priority: 1, done: true },
+  ];
+
+  it("renames only the matching item and trims the text", () => {
+    const renamed = renamePrioItem(items, 1, "  neu  ");
+    expect(renamed.map((i) => i.text)).toEqual(["neu", "andere"]);
+    expect(renamed[0]).toMatchObject({ priority: 2, done: false });
+    expect(items[0].text).toBe("alt");
+  });
+
+  it("ignores empty or whitespace-only text", () => {
+    expect(renamePrioItem(items, 1, "   ")).toBe(items);
+  });
+});
+
+describe("nextPriority / cyclePriority", () => {
+  it("cycles Hoch → Mittel → Niedrig → Hoch", () => {
+    expect(nextPriority(3)).toBe(2);
+    expect(nextPriority(2)).toBe(1);
+    expect(nextPriority(1)).toBe(3);
+  });
+
+  it("changes only the matching item", () => {
+    const items: PrioItem[] = [
+      { id: 1, text: "a", priority: 1, done: false },
+      { id: 2, text: "b", priority: 1, done: false },
+    ];
+    expect(cyclePriority(items, 2).map((i) => i.priority)).toEqual([1, 3]);
+  });
+});
+
+describe("clearDoneItems", () => {
+  it("removes done items and keeps the order of the rest", () => {
+    const items: PrioItem[] = [
+      { id: 1, text: "a", priority: 1, done: true },
+      { id: 2, text: "b", priority: 3, done: false },
+      { id: 3, text: "c", priority: 2, done: true },
+      { id: 4, text: "d", priority: 1, done: false },
+    ];
+    expect(clearDoneItems(items).map((i) => i.id)).toEqual([2, 4]);
   });
 });
