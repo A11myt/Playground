@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Playground app icon: "J." like the "Jason.Playground" wordmark.
+       Full-bleed background and everything inside the central 60 % so the
+       same file works as a maskable Android icon (circle/squircle crop). -->
+  <rect width="512" height="512" fill="#2E3440"/>
+  <path d="M286 168 V292 a62 62 0 0 1 -124 0" fill="none" stroke="#ECEFF4" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="360" cy="330" r="30" fill="#F66000"/>
+</svg>

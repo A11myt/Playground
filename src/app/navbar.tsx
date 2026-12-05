@@ -43,7 +43,7 @@ export default function Navbar(props: {
           type="button"
           aria-label="Farbschema wechseln"
           onClick={() => props.toggleDarkMode()}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-light-200 text-light-700 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-500 dark:border-night-100 dark:text-snow-100"
+          className="flex h-8 w-8 items-center justify-center rounded-full border touch:h-10 touch:w-10 border-light-200 text-light-700 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-500 dark:border-night-100 dark:text-snow-100"
         >
           {props.isDarkMode ? <SunIcon /> : <MoonIcon />}
         </button>
