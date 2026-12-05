@@ -21,8 +21,9 @@ beschlossen.
   Einheit °F umschaltbar.
 - **Storybook-Stories** für die Bausteine (Storybook 7 ist eingerichtet,
   aber es gibt keine einzige Story).
-- **Prio List**: Aufgaben umbenennen, erledigte gesammelt löschen.
-- **Calculator-Verlauf** der letzten Rechnungen (auch in `localStorage`).
+- **Prio List**: Reihenfolge innerhalb einer Priorität per Ziehen ändern,
+  optional Fälligkeitsdatum.
+- **Calculator**: Verlauf als Text kopieren; `±`-Taste.
 
 ## Aufräumen
 
@@ -33,6 +34,13 @@ beschlossen.
 - Tool-Datum (`modalDate`) als echtes ISO-Datum speichern statt drei Strings.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
+
+## Erledigt (2026-12-05, zweiter Lauf)
+
+- Prio List: Aufgaben umbenennen (Text antippen, Enter/Verlassen speichert,
+  Esc verwirft), Priorität per Badge durchschalten, „Erledigte löschen“.
+- Calculator-Verlauf: letzte 10 Rechnungen im `localStorage`, Eintrag
+  antippen übernimmt das Ergebnis (auch als zweiten Operanden).
 
 ## Erledigt (2026-12-05)
 

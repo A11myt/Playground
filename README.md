@@ -17,9 +17,9 @@ Abstände für Notch und Home-Leiste. Kein Service Worker, also kein Offline-Mod
 |---|------|--------------|
 | 1 | Übersicht | Kacheln aller Tools, Klick oder Ziffer springt hin |
 | 2 | Text Cutter | Entfernt Leerzeichen außerhalb von `"…"` (z. B. JSON kompakt machen, `\"` zählt als Teil des Strings), mit Kopieren-Button |
-| 3 | Prio List | Mini-Aufgabenliste mit drei Prioritäten, bleibt im Browser gespeichert |
+| 3 | Prio List | Mini-Aufgabenliste mit drei Prioritäten, bleibt im Browser gespeichert. Text antippen = umbenennen, Prioritäts-Badge antippen = Hoch → Mittel → Niedrig, „Erledigte löschen“ räumt auf |
 | 4 | Radial Menu | Kreisförmiges Kontextmenü mit Animation |
-| 5 | Calculator | Taschenrechner mit Kettenrechnung, `%` wie am Tischrechner, Tastatur nach Klick in den Rechner |
+| 5 | Calculator | Taschenrechner mit Kettenrechnung, `%` wie am Tischrechner, Tastatur nach Klick in den Rechner, Verlauf der letzten 10 Rechnungen (gespeichert, Eintrag antippen übernimmt das Ergebnis) |
 | 6 | Pizza Calc | Vergleicht zwei Pizzen nach Preis pro cm² |
 | 7 | Scroll Animation | CSS `animation-timeline: view()` zum Einblenden beim Scrollen |
 | 8 | Colors | Komplette Palette aus `tailwind.config.ts`, Klick kopiert die Klasse |
