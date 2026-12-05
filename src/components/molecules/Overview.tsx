@@ -1,4 +1,5 @@
 import React from "react";
+import { keyForTool } from "@/lib/shortcuts";
 
 export interface IOverviewEntry {
   number: number;
@@ -46,9 +47,11 @@ export default function Overview({
                 </span>
               )}
             </span>
-            <kbd className="ml-auto shrink-0 touch:hidden rounded border border-light-200 px-1.5 py-0.5 font-mono text-[11px] text-light-400 dark:border-night-100 dark:text-snow-300">
-              {tool.number}
-            </kbd>
+            {keyForTool(tool.number) && (
+              <kbd className="ml-auto shrink-0 touch:hidden rounded border border-light-200 px-1.5 py-0.5 font-mono text-[11px] text-light-400 dark:border-night-100 dark:text-snow-300">
+                {keyForTool(tool.number)}
+              </kbd>
+            )}
           </button>
         ))}
       </div>
