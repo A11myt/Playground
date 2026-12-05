@@ -2,6 +2,9 @@
 // Pure helpers only, the component in src/tools/WeatherApp.tsx does the fetching.
 
 export const WEATHER_STORAGE_KEY = "weather.place";
+export const WEATHER_UNIT_KEY = "weather.unit";
+
+export type TempUnit = "C" | "F";
 
 export interface Place {
   name: string;
@@ -21,16 +24,31 @@ export interface DayForecast {
   rain: number | null;
 }
 
+export interface HourForecast {
+  /** Local time "2026-12-05T14:00" in the place's time zone. */
+  time: string;
+  code: number;
+  temperature: number;
+  /** Precipitation probability in percent, null if the API has none. */
+  rain: number | null;
+  isDay: boolean;
+}
+
 export interface Forecast {
   current: { temperature: number; feelsLike: number; code: number; wind: number; isDay: boolean };
   days: DayForecast[];
+  /** The next hours starting with the current one (at most HOURS_AHEAD). */
+  hours: HourForecast[];
 }
+
+export const HOURS_AHEAD = 24;
 
 export function forecastUrl(place: Pick<Place, "latitude" | "longitude">): string {
   const params = new URLSearchParams({
     latitude: place.latitude.toFixed(4),
     longitude: place.longitude.toFixed(4),
     current: "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day",
+    hourly: "temperature_2m,weather_code,precipitation_probability,is_day",
     daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
     timezone: "auto",
     forecast_days: "7",
@@ -76,6 +94,7 @@ export function parseForecast(data: unknown): Forecast | null {
   });
 
   return {
+    hours: parseHours(d?.hourly, typeof c.time === "string" ? c.time : null),
     current: {
       temperature: c.temperature_2m,
       feelsLike: isNum(c.apparent_temperature) ? c.apparent_temperature : c.temperature_2m,
@@ -85,6 +104,37 @@ export function parseForecast(data: unknown): Forecast | null {
     },
     days,
   };
+}
+
+/**
+ * Hourly block → the next HOURS_AHEAD hours, starting with the hour that
+ * contains `now` (local "2026-12-05T09:15"). Without `now` it starts at the
+ * first entry. Broken entries are skipped.
+ */
+export function parseHours(hourly: unknown, now: string | null): HourForecast[] {
+  const h = hourly as Record<string, unknown[]> | undefined;
+  if (!h || !Array.isArray(h.time)) return [];
+  const startHour = now && now.length >= 13 ? `${now.slice(0, 13)}:00` : "";
+  const hours: HourForecast[] = [];
+  for (let i = 0; i < h.time.length && hours.length < HOURS_AHEAD; i++) {
+    const time = h.time[i];
+    const code = h.weather_code?.[i];
+    const temperature = h.temperature_2m?.[i];
+    const rain = h.precipitation_probability?.[i];
+    if (typeof time !== "string" || time < startHour || !isNum(code) || !isNum(temperature)) continue;
+    hours.push({ time, code, temperature, rain: isNum(rain) ? rain : null, isDay: h.is_day?.[i] !== 0 });
+  }
+  return hours;
+}
+
+/** Celsius → shown temperature in `unit`, rounded to whole degrees ("-0" becomes "0"). */
+export function formatTemp(celsius: number, unit: TempUnit): string {
+  const value = Math.round(unit === "F" ? (celsius * 9) / 5 + 32 : celsius);
+  return String(value === 0 ? 0 : value);
+}
+
+export function parseStoredUnit(raw: string | null): TempUnit {
+  return raw === "F" ? "F" : "C";
 }
 
 // WMO weather interpretation codes, as documented by Open-Meteo.

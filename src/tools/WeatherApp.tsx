@@ -1,15 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   WEATHER_STORAGE_KEY,
+  WEATHER_UNIT_KEY,
   dayLabel,
   describeWeather,
   forecastUrl,
+  formatTemp,
   geocodeUrl,
   parseForecast,
   parsePlaces,
   parseStoredPlace,
+  parseStoredUnit,
   type Forecast,
   type Place,
+  type TempUnit,
 } from "@/lib/weather";
 
 type Status =
@@ -29,6 +33,7 @@ async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
 }
 
 const round = (n: number) => Math.round(n);
+const hourOf = (time: string) => time.slice(11, 13);
 
 export default function WeatherApp() {
   const [query, setQuery] = useState("");
@@ -36,6 +41,8 @@ export default function WeatherApp() {
   const [place, setPlace] = useState<Place | null>(null);
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [unit, setUnit] = useState<TempUnit>("C");
+  const temp = (celsius: number) => formatTemp(celsius, unit);
   const request = useRef<AbortController | null>(null);
 
   // Only one request at a time; a new search cancels the old one.
@@ -68,11 +75,12 @@ export default function WeatherApp() {
     }
   }, []);
 
-  // Restore the last place after mount (no network request before that).
+  // Restore the last place and unit after mount (no network request before that).
   useEffect(() => {
     let stored: Place | null = null;
     try {
       stored = parseStoredPlace(localStorage.getItem(WEATHER_STORAGE_KEY));
+      setUnit(parseStoredUnit(localStorage.getItem(WEATHER_UNIT_KEY)));
     } catch {
       stored = null;
     }
@@ -92,6 +100,17 @@ export default function WeatherApp() {
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
       setStatus({ kind: "error", text: "Ortssuche fehlgeschlagen. Offline?" });
+    }
+  };
+
+  // Converted locally: switching does not refetch, the API data stays in °C.
+  const toggleUnit = () => {
+    const next: TempUnit = unit === "C" ? "F" : "C";
+    setUnit(next);
+    try {
+      localStorage.setItem(WEATHER_UNIT_KEY, next);
+    } catch {
+      // storage blocked
     }
   };
 
@@ -176,17 +195,51 @@ export default function WeatherApp() {
           <div className="flex items-center gap-4 rounded-xl border border-light-200 bg-white p-4 dark:border-night-100 dark:bg-night-300">
             <span className="text-5xl leading-none" aria-hidden="true">{now.icon}</span>
             {/* globals.css gives every <p> 1em margins, hence my-0 throughout. */}
-            <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="my-0 truncate text-sm text-light-500 dark:text-snow-300">
                 {place.name}
                 {place.detail && ` · ${place.detail}`}
               </p>
-              <p className="my-0 text-3xl font-bold text-light-900 dark:text-snow-50">{round(forecast.current.temperature)} °C</p>
+              <p className="my-0 text-3xl font-bold text-light-900 dark:text-snow-50">{temp(forecast.current.temperature)} °{unit}</p>
               <p className="my-0 text-sm text-light-600 dark:text-snow-100">
-                {now.label} · gefühlt {round(forecast.current.feelsLike)} ° · Wind {round(forecast.current.wind)} km/h
+                {now.label} · gefühlt {temp(forecast.current.feelsLike)} ° · Wind {round(forecast.current.wind)} km/h
               </p>
             </div>
+            <button
+              type="button"
+              onClick={toggleUnit}
+              title="Einheit umschalten"
+              aria-label={unit === "C" ? "In Fahrenheit anzeigen" : "In Celsius anzeigen"}
+              className={`${buttonClasses} self-start border border-light-200 font-mono text-light-700 hover:border-futureOrange-500 dark:border-night-100 dark:text-snow-100`}
+            >
+              {unit === "C" ? "°F" : "°C"}
+            </button>
           </div>
+
+          {forecast.hours.length > 0 && (
+            // data-no-swipe: sideways swipes scroll the hours, they never flip the tool.
+            <ol
+              data-no-swipe
+              aria-label="Nächste 24 Stunden"
+              className="-mx-1 flex snap-x flex-row gap-1 overflow-x-auto px-1 pb-1"
+            >
+              {forecast.hours.map((hour, i) => {
+                const w = describeWeather(hour.code, hour.isDay);
+                return (
+                  <li
+                    key={hour.time}
+                    title={w.label}
+                    className="flex w-14 shrink-0 snap-start flex-col items-center gap-0.5 rounded-lg bg-light-100 py-2 text-xs dark:bg-night-200"
+                  >
+                    <span className="font-semibold text-light-700 dark:text-snow-100">{i === 0 ? "Jetzt" : `${hourOf(hour.time)} Uhr`}</span>
+                    <span className="text-lg" aria-label={w.label}>{w.icon}</span>
+                    <span className="font-mono text-sm text-light-900 dark:text-snow-50">{temp(hour.temperature)}°</span>
+                    <span className="h-4 text-blue-500 dark:text-blue-100">{hour.rain ? `${hour.rain} %` : ""}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
 
           <ol className="grid grid-cols-1 gap-1 sm:grid-cols-7 sm:gap-2" aria-label="7-Tage-Vorhersage">
             {forecast.days.map((day) => {
@@ -200,7 +253,7 @@ export default function WeatherApp() {
                   <span className="w-20 font-semibold text-light-700 sm:w-auto dark:text-snow-100">{dayLabel(day.date, today)}</span>
                   <span className="text-xl" aria-label={w.label}>{w.icon}</span>
                   <span className="flex-1 text-right font-mono text-light-900 sm:flex-none sm:text-center dark:text-snow-50">
-                    {round(day.max)}° <span className="text-light-400 dark:text-snow-300">/ {round(day.min)}°</span>
+                    {temp(day.max)}° <span className="text-light-400 dark:text-snow-300">/ {temp(day.min)}°</span>
                   </span>
                   <span className="w-12 text-right text-xs text-blue-500 sm:w-auto sm:text-center dark:text-blue-100">
                     {day.rain !== null ? `${day.rain} %` : ""}

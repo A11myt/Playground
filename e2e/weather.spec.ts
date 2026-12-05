@@ -32,12 +32,18 @@ test("search a place, pick a result, see the forecast; the place is remembered",
   const report = tool.getByRole("region", { name: "Wetter für Freiburg im Breisgau" });
   await expect(report).toContainText("5 °C");
   await expect(report).toContainText("Teilweise bewölkt");
-  const days = report.getByRole("listitem");
+  const days = report.getByRole("list", { name: "7-Tage-Vorhersage" }).getByRole("listitem");
   await expect(days).toHaveCount(7);
   await expect(days.first()).toContainText("Heute");
   await expect(days.nth(1)).toContainText("Morgen");
   await expect(days.nth(2)).toContainText("Mo 07.12.");
   expect(new URL(calls.at(-1)!).searchParams.get("latitude")).toBe("47.9959");
+
+  // Hourly strip starts at the current hour of the place (fixture: 09:00).
+  const hours = report.getByRole("list", { name: "Nächste 24 Stunden" }).getByRole("listitem");
+  await expect(hours).toHaveCount(24);
+  await expect(hours.first()).toContainText("Jetzt");
+  await expect(hours.nth(1)).toContainText("10 Uhr");
 
   await page.reload();
   await expect(activePage(page).getByRole("region", { name: "Wetter für Freiburg im Breisgau" })).toBeVisible();
@@ -50,4 +56,31 @@ test("network errors are shown instead of crashing", async ({ page }) => {
   await tool.getByLabel("Ort suchen").fill("Irgendwo");
   await tool.getByRole("button", { name: "Suchen" }).click();
   await expect(tool.getByRole("alert")).toContainText("Ortssuche fehlgeschlagen");
+});
+
+test("°C/°F toggle converts everything without refetching and is remembered", async ({ page }) => {
+  const calls = await mockOpenMeteo(page);
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "weather.place",
+      JSON.stringify({ name: "Freiburg im Breisgau", detail: "", latitude: 47.9959, longitude: 7.85222 })
+    )
+  );
+  await page.goto("/#weather");
+  const report = activePage(page).getByRole("region", { name: "Wetter für Freiburg im Breisgau" });
+  await expect(report).toContainText("5 °C");
+  const fetched = calls.length;
+
+  await report.getByRole("button", { name: "In Fahrenheit anzeigen" }).click();
+  await expect(report).toContainText("40 °F"); // 4.6 °C
+  await expect(report).toContainText("gefühlt 34 °"); // 1.2 °C
+  const today = report.getByRole("list", { name: "7-Tage-Vorhersage" }).getByRole("listitem").first();
+  await expect(today).toContainText("43° / 31°"); // 6.1 / -0.4 °C
+  expect(calls.length).toBe(fetched);
+
+  await page.reload();
+  const again = activePage(page).getByRole("region", { name: "Wetter für Freiburg im Breisgau" });
+  await expect(again).toContainText("40 °F");
+  await again.getByRole("button", { name: "In Celsius anzeigen" }).click();
+  await expect(again).toContainText("5 °C");
 });

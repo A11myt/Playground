@@ -3,8 +3,12 @@ import {
   dayLabel,
   describeWeather,
   forecastUrl,
+  formatTemp,
   geocodeUrl,
+  HOURS_AHEAD,
   parseForecast,
+  parseHours,
+  parseStoredUnit,
   parsePlaces,
   parseStoredPlace,
 } from "../weather";
@@ -108,5 +112,62 @@ describe("parseStoredPlace", () => {
     expect(parseStoredPlace(null)).toBeNull();
     expect(parseStoredPlace("{")).toBeNull();
     expect(parseStoredPlace('{"name":"x"}')).toBeNull();
+  });
+});
+
+describe("parseHours", () => {
+  const hourly = (n: number, startDay = 5) => {
+    const time = Array.from({ length: n }, (_, i) => `2026-12-${String(startDay + Math.floor(i / 24)).padStart(2, "0")}T${String(i % 24).padStart(2, "0")}:00`);
+    return {
+      time,
+      temperature_2m: time.map((_, i) => i / 10),
+      weather_code: time.map(() => 3),
+      precipitation_probability: time.map((_, i) => (i === 10 ? null : i)),
+      is_day: time.map((_, i) => (i % 24 >= 8 && i % 24 < 17 ? 1 : 0)),
+    };
+  };
+
+  it("starts with the hour containing now and returns HOURS_AHEAD entries", () => {
+    const hours = parseHours(hourly(72), "2026-12-05T09:45");
+    expect(hours).toHaveLength(HOURS_AHEAD);
+    expect(hours[0]).toEqual({ time: "2026-12-05T09:00", code: 3, temperature: 0.9, rain: 9, isDay: true });
+    expect(hours.at(-1)!.time).toBe("2026-12-06T08:00");
+    expect(hours[1].rain).toBeNull();
+    expect(hours.find((h) => h.time === "2026-12-05T20:00")!.isDay).toBe(false);
+  });
+  it("starts at the beginning without a current time, and stops at the end of the data", () => {
+    expect(parseHours(hourly(30), null)[0].time).toBe("2026-12-05T00:00");
+    expect(parseHours(hourly(30), "2026-12-06T02:00")).toHaveLength(4);
+  });
+  it("skips broken entries and tolerates a missing block", () => {
+    const h = hourly(3);
+    h.temperature_2m[1] = Number.NaN;
+    expect(parseHours(h, null).map((x) => x.time)).toEqual(["2026-12-05T00:00", "2026-12-05T02:00"]);
+    expect(parseHours(undefined, null)).toEqual([]);
+    expect(parseHours({ time: "nope" }, null)).toEqual([]);
+  });
+  it("parseForecast fills hours from the hourly block", () => {
+    const f = parseForecast({ ...forecastJson, current: { ...forecastJson.current, time: "2026-12-05T01:30" }, hourly: hourly(48) });
+    expect(f!.hours[0].time).toBe("2026-12-05T01:00");
+    expect(parseForecast(forecastJson)!.hours).toEqual([]);
+  });
+  it("forecast url asks for hourly data", () => {
+    expect(new URL(forecastUrl({ latitude: 1, longitude: 2 })).searchParams.get("hourly")).toContain("precipitation_probability");
+  });
+});
+
+describe("temperature units", () => {
+  it("formats Celsius and Fahrenheit, never as -0", () => {
+    expect(formatTemp(4.6, "C")).toBe("5");
+    expect(formatTemp(-0.4, "C")).toBe("0");
+    expect(formatTemp(0, "F")).toBe("32");
+    expect(formatTemp(-40, "F")).toBe("-40");
+    expect(formatTemp(-17.9, "F")).toBe("0");
+  });
+  it("stored unit falls back to Celsius", () => {
+    expect(parseStoredUnit("F")).toBe("F");
+    expect(parseStoredUnit("C")).toBe("C");
+    expect(parseStoredUnit(null)).toBe("C");
+    expect(parseStoredUnit("kelvin")).toBe("C");
   });
 });
