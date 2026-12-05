@@ -209,6 +209,7 @@ export default function WeatherApp() {
               );
             })}
           </ol>
+          <p className="my-0 text-xs text-light-500 dark:text-snow-300">Wetterdaten: Open-Meteo.com (CC BY 4.0)</p>
         </section>
       )}
     </div>

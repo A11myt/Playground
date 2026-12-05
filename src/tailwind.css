@@ -1680,6 +1680,11 @@ h4 {
   color: rgb(var(--light-950) / var(--tw-text-opacity)) !important;
 }
 
+.text-snow-300 {
+  --tw-text-opacity: 1 !important;
+  color: rgb(var(--snow-300) / var(--tw-text-opacity)) !important;
+}
+
 .text-transparent {
   color: transparent !important;
 }
