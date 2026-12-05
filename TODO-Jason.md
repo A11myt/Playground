@@ -38,3 +38,10 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       intuitiv genug, oder lieber ein Stift-Symbol? Soll „Erledigte löschen“
       nachfragen (aktuell sofort, ohne Rückgängig)? Verlauf: 10 Einträge
       genug?
+- [ ] **Weather-Stunden und Calculator-± ausprobieren** (PR „Weather
+      stündlich, °C/°F, Calculator ±“): Am Handy über die Stundenleiste
+      wischen, das soll nur die Leiste scrollen, nie das Tool wechseln.
+      Reichen 24 Stunden? Beim °F-Umschalter bleibt der Wind in km/h, soll er
+      dann mph zeigen? „Kopieren“ im Calculator-Verlauf braucht HTTPS oder
+      localhost, über `cbox app-start` per HTTP tut der Knopf am Handy evtl.
+      nichts (wie beim Text Cutter).
