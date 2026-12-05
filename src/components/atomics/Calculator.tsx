@@ -1,5 +1,11 @@
-import React, { useReducer } from "react";
-import { CalculatorAction, Operator, calculatorReducer, initialCalculatorState } from "@/lib/calculator";
+import React, { useEffect, useReducer, useState } from "react";
+import { CalculatorAction, Operator } from "@/lib/calculator";
+import {
+  CALC_HISTORY_KEY,
+  calculatorWithHistoryReducer,
+  initialCalculatorWithHistory,
+  parseHistory,
+} from "@/lib/calculatorHistory";
 
 const OPERATOR_LABEL: Record<Operator, string> = { "+": "+", "-": "−", "*": "×", "/": "÷" };
 
@@ -18,7 +24,27 @@ const KEY_ACTIONS: Record<string, CalculatorAction> = {
 };
 
 export default function Calculator() {
-  const [state, dispatch] = useReducer(calculatorReducer, initialCalculatorState);
+  const [{ calc: state, history }, dispatch] = useReducer(calculatorWithHistoryReducer, initialCalculatorWithHistory);
+
+  // History lives in localStorage; read after mount (pre-rendered page), and
+  // only write once it was read so an empty start never wipes it.
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      dispatch({ type: "loadHistory", history: parseHistory(localStorage.getItem(CALC_HISTORY_KEY)) });
+    } catch {
+      // storage blocked
+    }
+    setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(CALC_HISTORY_KEY, JSON.stringify(history));
+    } catch {
+      // quota or blocked storage: history just isn't kept
+    }
+  }, [history, loaded]);
 
   // Keyboard input only while focus is inside the calculator: ToolPager keeps
   // every tool mounted, so a window listener would also fire on other pages.
@@ -78,6 +104,37 @@ export default function Calculator() {
           <PadButton label="=" variant="operator" onClick={() => dispatch({ type: "equals" })} />
         </div>
       </div>
+      {history.length > 0 && (
+        <section aria-label="Verlauf" className="flex w-full max-w-xs flex-col gap-1">
+          <div className="flex items-center justify-between text-xs text-light-500 dark:text-snow-200">
+            <h3 className="text-xs font-semibold">Verlauf</h3>
+            <button
+              type="button"
+              onClick={() => dispatch({ type: "clearHistory" })}
+              className="-my-2 min-h-[40px] px-1 font-semibold text-futureOrange-600 transition-colors hover:text-futureOrange-500"
+            >
+              Leeren
+            </button>
+          </div>
+          <ul className="max-h-28 overflow-auto rounded-lg border border-light-200 bg-white text-sm dark:border-night-100 dark:bg-night-300">
+            {history.map((entry, i) => (
+              <li key={`${history.length - i}`} className="border-b border-light-100 last:border-b-0 dark:border-night-200">
+                <button
+                  type="button"
+                  title="Ergebnis übernehmen"
+                  onClick={() => dispatch({ type: "recall", value: entry.result })}
+                  className="flex min-h-[32px] w-full items-center justify-between gap-2 px-3 py-1.5 text-left font-mono transition-colors hover:bg-light-100 touch:min-h-[40px] dark:hover:bg-night-200"
+                >
+                  <span className="min-w-0 truncate text-light-500 dark:text-snow-200">
+                    {entry.a} {OPERATOR_LABEL[entry.operator]} {entry.b} =
+                  </span>
+                  <span className="shrink-0 font-bold text-light-900 dark:text-snow-50">{entry.result}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="text-xs text-light-500 dark:text-snow-200 touch:hidden">
         In den Rechner klicken, dann geht auch die Tastatur: 0–9 , + − * / Enter Esc ⌫
       </p>

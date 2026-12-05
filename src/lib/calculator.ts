@@ -19,7 +19,9 @@ export type CalculatorAction =
   | { type: "equals" }
   | { type: "clear" }
   | { type: "delete" }
-  | { type: "percent" };
+  | { type: "percent" }
+  /** Puts a number on the display (e.g. from the history); pending operation stays. */
+  | { type: "recall"; value: string };
 
 export const initialCalculatorState: CalculatorState = {
   display: "0",
@@ -103,6 +105,12 @@ export function calculatorReducer(state: CalculatorState, action: CalculatorActi
       if (state.error || state.overwrite) return { ...state, display: "0", error: false, overwrite: false };
       const display = state.display.slice(0, -1);
       return { ...state, display: display === "" || display === "-" ? "0" : display };
+    }
+
+    case "recall": {
+      const value = Number(action.value);
+      if (action.value.trim() === "" || !Number.isFinite(value)) return state;
+      return { ...state, display: formatNumber(value), overwrite: true, error: false };
     }
 
     case "percent": {

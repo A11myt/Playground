@@ -131,7 +131,7 @@ export default function PrioList() {
           <button
             type="button"
             onClick={() => setItems(clearDoneItems)}
-            className="-my-2 px-1 py-2 font-semibold text-futureOrange-600 transition-colors hover:text-futureOrange-500 dark:text-futureOrange-500"
+            className="-my-2 min-h-[40px] px-1 font-semibold text-futureOrange-600 transition-colors hover:text-futureOrange-500 dark:text-futureOrange-500"
           >
             Erledigte löschen
           </button>
@@ -178,14 +178,14 @@ export default function PrioList() {
                     setEditingId(null);
                   }
                 }}
-                className="-my-1 min-w-0 flex-1 rounded border border-futureOrange-500 bg-white px-2 py-1 text-sm text-light-900 focus:outline-none touch:text-base dark:bg-night-200 dark:text-snow-50"
+                className="-my-1 min-w-0 flex-1 rounded border touch:-my-2.5 touch:min-h-[40px] border-futureOrange-500 bg-white px-2 py-1 text-sm text-light-900 focus:outline-none touch:text-base dark:bg-night-200 dark:text-snow-50"
               />
             ) : (
               <button
                 type="button"
                 title="Zum Umbenennen antippen"
                 onClick={() => startEdit(item)}
-                className={`min-w-0 flex-1 truncate text-left text-sm ${item.done ? "text-light-400 line-through dark:text-snow-300" : "text-light-900 dark:text-snow-50"
+                className={`-my-2.5 min-h-[40px] min-w-0 flex-1 truncate text-left text-sm pointer-fine:my-0 pointer-fine:min-h-0 ${item.done ? "text-light-400 line-through dark:text-snow-300" : "text-light-900 dark:text-snow-50"
                   }`}
               >
                 {item.text}
@@ -195,9 +195,11 @@ export default function PrioList() {
               type="button"
               aria-label={`Priorität ${PRIORITY_LABEL[item.priority]}, ändern zu ${PRIORITY_LABEL[nextPriority(item.priority)]}`}
               onClick={() => setItems((prev) => cyclePriority(prev, item.id))}
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold transition-opacity hover:opacity-80 ${PRIORITY_STYLE[item.priority]}`}
+              className="group -my-2.5 flex h-10 min-w-[40px] shrink-0 items-center justify-center pointer-fine:my-0 pointer-fine:h-auto"
             >
-              {PRIORITY_LABEL[item.priority]}
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition-opacity group-hover:opacity-80 ${PRIORITY_STYLE[item.priority]}`}>
+                {PRIORITY_LABEL[item.priority]}
+              </span>
             </button>
             <button
               type="button"
