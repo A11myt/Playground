@@ -78,7 +78,7 @@ export default function Calculator() {
           <PadButton label="=" variant="operator" onClick={() => dispatch({ type: "equals" })} />
         </div>
       </div>
-      <p className="text-xs text-light-500 dark:text-snow-200">
+      <p className="text-xs text-light-500 dark:text-snow-200 touch:hidden">
         In den Rechner klicken, dann geht auch die Tastatur: 0–9 , + − * / Enter Esc ⌫
       </p>
     </div>

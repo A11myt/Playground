@@ -109,3 +109,109 @@ test("swiping inside a text field does not flip the page", async ({ page }) => {
   await page.waitForTimeout(600);
   await expect(page).toHaveURL(/#text-cutter$/);
 });
+
+const TOOL_HASHES = ["", "#text-cutter", "#prio-list", "#radial-menu", "#calculator", "#pizza-calc", "#colors"];
+
+test("tap targets in every tool are at least 40 px", async ({ page }) => {
+  for (const hash of TOOL_HASHES) {
+    await page.goto(`/${hash}`);
+    await page.waitForTimeout(600);
+    // Radial menu items only exist for the finger once the menu is open.
+    if (hash === "#radial-menu") {
+      await activePage(page).getByRole("button", { name: "Menü öffnen" }).click();
+      await page.waitForTimeout(400);
+    }
+    const small = await activePage(page).evaluate((root) =>
+      [...root.querySelectorAll<HTMLElement>("button, input, select, textarea, a[href]")]
+        .filter((el) => el.offsetParent !== null && getComputedStyle(el).visibility !== "hidden")
+        .filter((el) => !(el as HTMLButtonElement).disabled && getComputedStyle(el).pointerEvents !== "none")
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 0 && Math.min(r.width, r.height) < 40)
+        .map(({ el, r }) => `${el.tagName} "${el.getAttribute("aria-label") ?? el.textContent?.trim()}" ${Math.round(r.width)}×${Math.round(r.height)}`)
+    );
+    expect(small, `small tap targets on ${hash || "/"}`).toEqual([]);
+  }
+});
+
+test("form fields use ≥ 16 px text so iOS does not zoom on focus", async ({ page }) => {
+  for (const hash of ["#text-cutter", "#prio-list", "#pizza-calc"]) {
+    await page.goto(`/${hash}`);
+    const sizes = await activePage(page).evaluate((root) =>
+      [...root.querySelectorAll<HTMLElement>("input, select, textarea")].map((el) => parseFloat(getComputedStyle(el).fontSize))
+    );
+    expect(sizes.length, hash).toBeGreaterThan(0);
+    for (const size of sizes) expect(size, hash).toBeGreaterThanOrEqual(16);
+  }
+});
+
+test("number fields open the decimal keypad", async ({ page }) => {
+  await page.goto("/#pizza-calc");
+  const fields = activePage(page).locator('input[type="number"]');
+  await expect(fields).toHaveCount(4);
+  for (const field of await fields.all()) await expect(field).toHaveAttribute("inputmode", "decimal");
+});
+
+test("prio list: input gets a full row, adding works by tap", async ({ page }) => {
+  await page.goto("/#prio-list");
+  const root = activePage(page);
+  const input = root.getByPlaceholder("Neue Aufgabe hinzufügen…");
+  const form = (await root.locator("form").boundingBox())!;
+  const box = (await input.boundingBox())!;
+  expect(box.width).toBeGreaterThan(form.width - 2);
+  await input.fill("Handy-Test");
+  await root.getByRole("button", { name: "Hinzufügen" }).tap();
+  await expect(root.getByText("Handy-Test")).toBeVisible();
+  await root.getByRole("listitem").filter({ hasText: "Handy-Test" }).getByRole("button", { name: "Als erledigt markieren" }).tap();
+  await expect(root.getByRole("listitem").filter({ hasText: "Handy-Test" }).getByRole("button", { name: "Als offen markieren" })).toBeVisible();
+});
+
+test("texts say tap instead of click on touch devices", async ({ page }) => {
+  await page.goto("/");
+  await expect(activePage(page).getByText("Tippe eine Kachel an", { exact: false })).toBeVisible();
+  await expect(activePage(page).getByText("Zifferntaste", { exact: false })).toBeHidden();
+  await page.goto("/#radial-menu");
+  await expect(activePage(page).getByText("Tippe", { exact: true })).toBeVisible();
+  await page.goto("/#calculator");
+  await expect(activePage(page).getByText("dann geht auch die Tastatur", { exact: false })).toBeHidden();
+});
+
+test.describe("small phone (320 px)", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  test("no horizontal overflow, radial menu stays inside the card", async ({ page }) => {
+    for (const hash of TOOL_HASHES) {
+      await page.goto(`/${hash}`);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `horizontal overflow on ${hash || "/"}`).toBeLessThanOrEqual(0);
+    }
+    await page.goto("/#radial-menu");
+    await page.waitForTimeout(600);
+    await activePage(page).getByRole("button", { name: "Menü öffnen" }).click();
+    await page.waitForTimeout(500);
+    const card = (await activePage(page).locator("[data-tool-card]").boundingBox())!;
+    for (const name of ["Copy", "Edit", "Share", "Print"]) {
+      const b = (await activePage(page).getByRole("button", { name, exact: true }).boundingBox())!;
+      expect(b.x, name).toBeGreaterThanOrEqual(card.x);
+      expect(b.x + b.width, name).toBeLessThanOrEqual(card.x + card.width);
+    }
+  });
+});
+
+test("dark mode: secondary text is readable (contrast ≥ 4.5:1)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Farbschema wechseln" }).click();
+  const subtitle = activePage(page).getByText("Tippe eine Kachel an", { exact: false }).locator("..");
+  const ratio = await subtitle.evaluate((el) => {
+    const rgb = (c: string) => c.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
+    const lum = ([r, g, b]: number[]) => {
+      const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    let bgEl: HTMLElement | null = el as HTMLElement;
+    while (bgEl && getComputedStyle(bgEl).backgroundColor.match(/rgba\(.*, 0\)|transparent/)) bgEl = bgEl.parentElement;
+    const fg = lum(rgb(getComputedStyle(el).color));
+    const bg = lum(rgb(getComputedStyle(bgEl!).backgroundColor));
+    return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});

@@ -26,7 +26,7 @@ export default function Modal({
 }) {
   return (
     <div className="flex h-full w-full flex-col gap-4 p-4 sm:p-8">
-      <div className="flex min-h-0 flex-1 overflow-auto rounded-2xl border border-light-200 bg-snow-50 shadow-sm dark:border-night-100 dark:bg-night-200">
+      <div data-tool-card className="flex min-h-0 flex-1 overflow-auto rounded-2xl border border-light-200 bg-snow-50 shadow-sm dark:border-night-100 dark:bg-night-200">
         <div className="h-full w-full p-5">
           {children}
         </div>
@@ -39,21 +39,24 @@ export default function Modal({
             style={{ backgroundColor: bgColor || "#f66000" }}
           />
           <span className="shrink-0 text-sm font-semibold">{name}</span>
-          <span className="hidden shrink-0 text-xs text-light-500 dark:text-night-50 sm:inline">
+          <span className="hidden shrink-0 text-xs text-light-500 dark:text-snow-300 sm:inline">
             {date.month} {date.day} {date.year}
           </span>
           {hasNext && (
-            <button
-              type="button"
-              onClick={onNext}
-              className="ml-2 flex min-w-0 items-center gap-1 truncate text-xs text-light-400 transition-colors hover:text-futureOrange-500 dark:text-night-50"
-            >
-              <span className="truncate touch:hidden">Weiter scrollen für mehr</span>
-              <span className="hidden truncate touch:inline">Wischen</span>
-              <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 touch:hidden">
-                <path d="M4 7l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onNext}
+                className="ml-2 flex min-w-0 items-center gap-1 truncate text-xs text-light-400 transition-colors hover:text-futureOrange-500 dark:text-snow-300 touch:hidden"
+              >
+                <span className="truncate">Weiter scrollen für mehr</span>
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+                  <path d="M4 7l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {/* On phones this is only a hint (too small to tap); the arrow buttons on the right are the targets. */}
+              <span className="ml-2 hidden truncate text-xs text-light-400 dark:text-snow-300 touch:inline">Wischen</span>
+            </>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1">

@@ -34,7 +34,7 @@ export default function Navbar(props: {
           <span className="text-lg font-bold tracking-tight text-light-950 dark:text-snow-50">
             Jason<span className="text-futureOrange-500">.</span>Playground
           </span>
-          <span className="hidden text-xs font-medium text-light-500 dark:text-night-50 sm:inline">
+          <span className="hidden text-xs font-medium text-light-500 dark:text-snow-300 sm:inline">
             Frontend Experiments
           </span>
         </button>

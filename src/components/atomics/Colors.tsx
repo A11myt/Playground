@@ -51,7 +51,7 @@ export default function Colors() {
   return (
     <div className="flex h-full w-full flex-col gap-5 overflow-auto">
       <p className="text-xs text-light-500 dark:text-snow-200">
-        Alle Farben aus <code>tailwind.config.ts</code>. Klick auf ein Feld kopiert die Tailwind-Klasse.
+        Alle Farben aus <code>tailwind.config.ts</code>. <span className="touch:hidden">Klick</span><span className="hidden touch:inline">Tippen</span> auf ein Feld kopiert die Tailwind-Klasse.
       </p>
       {palette.map(([name, scale]) => (
         <section key={name} className="flex flex-col gap-2">

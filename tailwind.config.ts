@@ -70,6 +70,7 @@ const config: Config = {
           50: "var(--snow-50)",
           100: "var(--snow-100)",
           200: "var(--snow-200)",
+          300: "var(--snow-300)",
         },
         frost: {
           50: "var(--frost-50)",

@@ -30,7 +30,7 @@ export default function Dictionary({
                             aria-current={isActive ? "page" : undefined}
                             onClick={() => openModal(modal.number)}
                             className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors sm:shrink ${isActive
-                                ? "bg-futureOrange-50 text-futureOrange-700 dark:bg-futureOrange-500/10 dark:text-futureOrange-500"
+                                ? "bg-futureOrange-50 text-futureOrange-700 dark:bg-[#f6600024] dark:text-futureOrange-500"
                                 : "text-light-600 hover:bg-snow-200/70 dark:text-snow-100 dark:hover:bg-night-100"
                                 }`}
                         >

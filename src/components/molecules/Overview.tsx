@@ -17,8 +17,11 @@ export default function Overview({
     <div className="flex h-full w-full flex-col gap-4">
       <div>
         <h2 className="text-xl font-bold text-light-900 dark:text-snow-50">Inhaltsverzeichnis</h2>
-        <p className="mt-1 text-sm text-light-500 dark:text-night-50">
-          Klicke eine Kachel an oder drücke die passende Zifferntaste, um direkt dorthin zu springen.
+        <p className="mt-1 text-sm text-light-500 dark:text-snow-300">
+          <span className="touch:hidden">
+            Klicke eine Kachel an oder drücke die passende Zifferntaste, um direkt dorthin zu springen.
+          </span>
+          <span className="hidden touch:inline">Tippe eine Kachel an, um direkt dorthin zu springen.</span>
         </p>
       </div>
 
@@ -38,12 +41,12 @@ export default function Overview({
                 {tool.name}
               </span>
               {tool.description && (
-                <span className="mt-0.5 block truncate text-xs text-light-500 dark:text-night-50">
+                <span className="mt-0.5 block truncate text-xs text-light-500 dark:text-snow-300">
                   {tool.description}
                 </span>
               )}
             </span>
-            <kbd className="ml-auto shrink-0 rounded border border-light-200 px-1.5 py-0.5 font-mono text-[11px] text-light-400 dark:border-night-100 dark:text-night-50">
+            <kbd className="ml-auto shrink-0 touch:hidden rounded border border-light-200 px-1.5 py-0.5 font-mono text-[11px] text-light-400 dark:border-night-100 dark:text-snow-300">
               {tool.number}
             </kbd>
           </button>
