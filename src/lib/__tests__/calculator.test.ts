@@ -16,6 +16,7 @@ function press(keys: string, start: CalculatorState = initialCalculatorState): C
     else if (key === "C") action = { type: "clear" };
     else if (key === "<") action = { type: "delete" };
     else if (key === "%") action = { type: "percent" };
+    else if (key === "~") action = { type: "negate" };
     else action = { type: "digit", digit: key };
     return calculatorReducer(state, action);
   }, start);
@@ -83,5 +84,28 @@ describe("calculatorReducer", () => {
 
   it("does nothing on equals without an operator", () => {
     expect(press("42=").display).toBe("42");
+  });
+});
+
+describe("negate (±)", () => {
+  it("flips the sign of the number being typed and keeps typing", () => {
+    expect(press("5~").display).toBe("-5");
+    expect(press("5~3").display).toBe("-53");
+    expect(press("5~~").display).toBe("5");
+    expect(press("0.~5").display).toBe("-0.5");
+  });
+  it("leaves 0 and errors alone", () => {
+    expect(press("~").display).toBe("0");
+    expect(press("5/0=~").display).toBe("Error");
+  });
+  it("works on the second operand and on a result", () => {
+    expect(press("10-3~=").display).toBe("13");
+    expect(press("2*3=~").display).toBe("-6");
+    // After "=" the next digit still starts a new number.
+    expect(press("2*3=~4").display).toBe("4");
+    expect(press("2*3=~+1=").display).toBe("-5");
+  });
+  it("delete on a single negative digit goes back to 0", () => {
+    expect(press("7~<").display).toBe("0");
   });
 });

@@ -1,13 +1,12 @@
 import React, { useEffect, useReducer, useState } from "react";
-import { CalculatorAction, Operator } from "@/lib/calculator";
+import { CalculatorAction, OPERATOR_LABEL, Operator } from "@/lib/calculator";
 import {
   CALC_HISTORY_KEY,
   calculatorWithHistoryReducer,
+  historyToText,
   initialCalculatorWithHistory,
   parseHistory,
 } from "@/lib/calculatorHistory";
-
-const OPERATOR_LABEL: Record<Operator, string> = { "+": "+", "-": "−", "*": "×", "/": "÷" };
 
 const KEY_ACTIONS: Record<string, CalculatorAction> = {
   "+": { type: "operator", operator: "+" },
@@ -21,6 +20,8 @@ const KEY_ACTIONS: Record<string, CalculatorAction> = {
   "%": { type: "percent" },
   ",": { type: "digit", digit: "." },
   ".": { type: "digit", digit: "." },
+  // F9 is ± in the Windows calculator.
+  F9: { type: "negate" },
 };
 
 export default function Calculator() {
@@ -58,6 +59,17 @@ export default function Calculator() {
     e.stopPropagation();
     e.nativeEvent.stopImmediatePropagation();
     dispatch(action);
+  };
+
+  const [copied, setCopied] = useState(false);
+  const copyHistory = async () => {
+    try {
+      await navigator.clipboard.writeText(historyToText(history));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard API needs a secure context (https/localhost); ignore otherwise.
+    }
   };
 
   const digit = (d: string) => () => dispatch({ type: "digit", digit: d });
@@ -99,7 +111,8 @@ export default function Calculator() {
           <PadButton label="2" variant="number" onClick={digit("2")} />
           <PadButton label="3" variant="number" onClick={digit("3")} />
           <PadButton label={OPERATOR_LABEL["+"]} variant="operator" active={state.operator === "+" && state.overwrite} onClick={op("+")} />
-          <PadButton label="0" variant="number" className="col-span-2" onClick={digit("0")} />
+          <PadButton label="±" ariaLabel="Vorzeichen wechseln" onClick={() => dispatch({ type: "negate" })} />
+          <PadButton label="0" variant="number" onClick={digit("0")} />
           <PadButton label="," variant="number" onClick={digit(".")} />
           <PadButton label="=" variant="operator" onClick={() => dispatch({ type: "equals" })} />
         </div>
@@ -108,13 +121,22 @@ export default function Calculator() {
         <section aria-label="Verlauf" className="flex w-full max-w-xs flex-col gap-1">
           <div className="flex items-center justify-between text-xs text-light-500 dark:text-snow-200">
             <h3 className="text-xs font-semibold">Verlauf</h3>
-            <button
-              type="button"
-              onClick={() => dispatch({ type: "clearHistory" })}
-              className="-my-2 min-h-[40px] px-1 font-semibold text-futureOrange-600 transition-colors hover:text-futureOrange-500"
-            >
-              Leeren
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={copyHistory}
+                className="-my-2 min-h-[40px] px-1 font-semibold text-futureOrange-600 transition-colors hover:text-futureOrange-500"
+              >
+                {copied ? "Kopiert ✓" : "Kopieren"}
+              </button>
+              <button
+                type="button"
+                onClick={() => dispatch({ type: "clearHistory" })}
+                className="-my-2 min-h-[40px] px-1 font-semibold text-futureOrange-600 transition-colors hover:text-futureOrange-500"
+              >
+                Leeren
+              </button>
+            </div>
           </div>
           <ul className="max-h-28 overflow-auto rounded-lg border border-light-200 bg-white text-sm dark:border-night-100 dark:bg-night-300">
             {history.map((entry, i) => (
@@ -136,7 +158,7 @@ export default function Calculator() {
         </section>
       )}
       <p className="text-xs text-light-500 dark:text-snow-200 touch:hidden">
-        In den Rechner klicken, dann geht auch die Tastatur: 0–9 , + − * / Enter Esc ⌫
+        In den Rechner klicken, dann geht auch die Tastatur: 0–9 , + − * / Enter Esc ⌫ F9 (±)
       </p>
     </div>
   );
@@ -144,12 +166,14 @@ export default function Calculator() {
 
 function PadButton({
   label,
+  ariaLabel,
   onClick,
   variant = "function",
   active = false,
   className = "",
 }: {
   label: string;
+  ariaLabel?: string;
   onClick: () => void;
   variant?: "number" | "operator" | "function";
   active?: boolean;
@@ -163,7 +187,7 @@ function PadButton({
       : "bg-futureOrange-500 text-white hover:bg-futureOrange-600",
   }[variant];
   return (
-    <button type="button" onClick={onClick} className={`h-11 rounded-lg text-lg font-bold transition-colors ${styles} ${className}`}>
+    <button type="button" aria-label={ariaLabel} onClick={onClick} className={`h-11 rounded-lg text-lg font-bold transition-colors ${styles} ${className}`}>
       {label}
     </button>
   );

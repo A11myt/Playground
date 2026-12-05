@@ -109,11 +109,19 @@ test("calculator keeps a history that survives a reload", async ({ page }) => {
   const history = calc.getByRole("region", { name: "Verlauf" });
   await expect(history.getByRole("button", { name: /12 \+ 30 =\s*42/ })).toBeVisible();
 
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await history.getByRole("button", { name: "Kopieren" }).click();
+  await expect(history.getByRole("button", { name: "Kopiert ✓" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("12 + 30 = 42");
+
   await page.reload();
   const after = activePage(page);
   await after.getByRole("button", { name: "C", exact: true }).click();
   await after.getByRole("region", { name: "Verlauf" }).getByRole("button", { name: /42/ }).click();
   await expect(after.locator("output")).toHaveText("42");
+
+  await after.getByRole("button", { name: "Vorzeichen wechseln" }).click();
+  await expect(after.locator("output")).toHaveText("-42");
 
   await after.getByRole("button", { name: "Leeren" }).click();
   await expect(after.getByRole("region", { name: "Verlauf" })).toHaveCount(0);

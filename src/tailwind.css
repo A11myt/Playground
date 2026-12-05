@@ -853,10 +853,6 @@ h4 {
   grid-column: span 1 / span 1 !important;
 }
 
-.col-span-2 {
-  grid-column: span 2 / span 2 !important;
-}
-
 .-m-2 {
   margin: -0.5rem !important;
 }
@@ -867,6 +863,11 @@ h4 {
 
 .m-2 {
   margin: 0.5rem !important;
+}
+
+.-mx-1 {
+  margin-left: -0.25rem !important;
+  margin-right: -0.25rem !important;
 }
 
 .-my-1 {
@@ -1159,6 +1160,14 @@ h4 {
   resize: both !important;
 }
 
+.snap-x {
+  scroll-snap-type: x var(--tw-scroll-snap-strictness) !important;
+}
+
+.snap-start {
+  scroll-snap-align: start !important;
+}
+
 .grid-flow-col {
   grid-auto-flow: column !important;
 }
@@ -1211,6 +1220,14 @@ h4 {
   justify-content: space-between !important;
 }
 
+.gap-0 {
+  gap: 0px !important;
+}
+
+.gap-0\.5 {
+  gap: 0.125rem !important;
+}
+
 .gap-1 {
   gap: 0.25rem !important;
 }
@@ -1233,6 +1250,10 @@ h4 {
 
 .gap-6 {
   gap: 1.5rem !important;
+}
+
+.self-start {
+  align-self: flex-start !important;
 }
 
 .overflow-auto {
@@ -1503,6 +1524,10 @@ h4 {
 .py-6 {
   padding-top: 1.5rem !important;
   padding-bottom: 1.5rem !important;
+}
+
+.pb-1 {
+  padding-bottom: 0.25rem !important;
 }
 
 .pb-\[env\(safe-area-inset-bottom\)\] {

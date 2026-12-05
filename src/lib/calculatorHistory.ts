@@ -1,4 +1,4 @@
-import { CalculatorAction, CalculatorState, Operator, calculatorReducer, formatNumber, initialCalculatorState } from "./calculator";
+import { CalculatorAction, CalculatorState, OPERATOR_LABEL, Operator, calculatorReducer, formatNumber, initialCalculatorState } from "./calculator";
 
 /** One finished calculation, e.g. 12 + 30 = 42. Numbers are kept as display strings. */
 export interface HistoryEntry {
@@ -55,6 +55,14 @@ export function calculatorWithHistoryReducer(
       return { calc, history: [entry, ...state.history].slice(0, CALC_HISTORY_LIMIT) };
     }
   }
+}
+
+/** History as plain text for the clipboard, oldest first, one calculation per line. */
+export function historyToText(history: readonly HistoryEntry[]): string {
+  return [...history]
+    .reverse()
+    .map(({ a, operator, b, result }) => `${a} ${OPERATOR_LABEL[operator]} ${b} = ${result}`)
+    .join("\n");
 }
 
 const OPERATORS: readonly string[] = ["+", "-", "*", "/"];

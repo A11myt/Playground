@@ -1,5 +1,8 @@
 export type Operator = "+" | "-" | "*" | "/";
 
+/** How operators are shown to people (display, history, copied text). */
+export const OPERATOR_LABEL: Record<Operator, string> = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+
 export interface CalculatorState {
   /** What the display currently shows. */
   display: string;
@@ -20,6 +23,8 @@ export type CalculatorAction =
   | { type: "clear" }
   | { type: "delete" }
   | { type: "percent" }
+  /** ± : flips the sign of the number on the display. */
+  | { type: "negate" }
   /** Puts a number on the display (e.g. from the history); pending operation stays. */
   | { type: "recall"; value: string };
 
@@ -111,6 +116,13 @@ export function calculatorReducer(state: CalculatorState, action: CalculatorActi
       const value = Number(action.value);
       if (action.value.trim() === "" || !Number.isFinite(value)) return state;
       return { ...state, display: formatNumber(value), overwrite: true, error: false };
+    }
+
+    case "negate": {
+      if (state.error || state.display === "0") return state;
+      const display = state.display.startsWith("-") ? state.display.slice(1) : `-${state.display}`;
+      // Keeps `overwrite`: after "=" the next digit still starts a new number.
+      return { ...state, display };
     }
 
     case "percent": {
