@@ -129,7 +129,10 @@ oft außerhalb des Bildes. Die Roadmap führt „Mobile“ schon unter „Jetzt�
 - M6: Ohne gespeicherte Wahl folgt der Dark Mode `prefers-color-scheme`,
   auch live. Logik in `src/lib/theme.ts` mit Vitest, Theme-Script spiegelt
   sie. e2e mit `emulateMedia`.
-- Stolpersteine: Farben sind CSS-Variablen ohne Alpha-Kanal, `/10`-Deckkraft
+- Stolpersteine: e2e-Tests mit Deep Link müssen warten, bis das Tool wirklich
+  aktiv ist (Hash greift erst nach der Hydration), sonst prüfen sie
+  sporadisch die Übersicht: Helfer `openTool()` in `e2e/mobile.spec.ts`.
+  Farben sind CSS-Variablen ohne Alpha-Kanal, `/10`-Deckkraft
   wirkt nicht (für den Chip jetzt `bg-[#f6600024]`; generell in der Roadmap).
   `tailwind.config.ts` hat gemischte Zeilenenden, Änderungen per Skript.
 - Nicht geprüft: echtes Gerät (Startbildschirm unter iOS/Android, Notch,
