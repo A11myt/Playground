@@ -8,7 +8,7 @@ test.beforeEach(({}, testInfo) => {
 const activePage = (page: import("@playwright/test").Page) => page.locator('[aria-hidden="false"]');
 
 test("page fits the viewport: no horizontal scroll, footer visible", async ({ page }) => {
-  for (const hash of ["", "#text-cutter", "#prio-list", "#radial-menu", "#calculator", "#pizza-calc", "#scroll-animation", "#colors"]) {
+  for (const hash of ["", "#text-cutter", "#prio-list", "#radial-menu", "#calculator", "#pizza-calc", "#scroll-animation", "#colors", "#weather"]) {
     await page.goto(`/${hash}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, `horizontal overflow on ${hash || "/"}`).toBeLessThanOrEqual(0);
@@ -110,10 +110,10 @@ test("swiping inside a text field does not flip the page", async ({ page }) => {
   await expect(page).toHaveURL(/#text-cutter$/);
 });
 
-const TOOL_HASHES = ["", "#text-cutter", "#prio-list", "#radial-menu", "#calculator", "#pizza-calc", "#colors"];
+const TOOL_HASHES = ["", "#text-cutter", "#prio-list", "#radial-menu", "#calculator", "#pizza-calc", "#colors", "#weather"];
 const TOOL_NAMES: Record<string, string> = {
   "": "Übersicht", "#text-cutter": "Text Cutter", "#prio-list": "Prio List", "#radial-menu": "Radial Menu",
-  "#calculator": "Calculator", "#pizza-calc": "Pizza Calc", "#colors": "Colors",
+  "#calculator": "Calculator", "#pizza-calc": "Pizza Calc", "#colors": "Colors", "#weather": "Weather",
 };
 
 /** Opens a tool by deep link and waits until the page really shows it (the hash is applied after hydration). */
@@ -144,7 +144,7 @@ test("tap targets in every tool are at least 40 px", async ({ page }) => {
 });
 
 test("form fields use ≥ 16 px text so iOS does not zoom on focus", async ({ page }) => {
-  for (const hash of ["#text-cutter", "#prio-list", "#pizza-calc"]) {
+  for (const hash of ["#text-cutter", "#prio-list", "#pizza-calc", "#weather"]) {
     await openTool(page, hash);
     const sizes = await activePage(page).evaluate((root) =>
       [...root.querySelectorAll<HTMLElement>("input, select, textarea")].map((el) => parseFloat(getComputedStyle(el).fontSize))

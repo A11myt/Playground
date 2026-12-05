@@ -11,6 +11,7 @@ import ToolPager from "@/components/molecules/ToolPager";
 import ScrollAnimation from "@/components/atomics/ScrollAnimation";
 import Colors from "@/components/atomics/Colors";
 import PizzaCalc from "@/tools/PizzaCalc";
+import WeatherApp from "@/tools/WeatherApp";
 import { hashForTool, toolFromHash } from "@/lib/deepLink";
 import { DARK_QUERY, applyTheme, isDarkTheme, readStoredTheme, storeTheme } from "@/lib/theme";
 
@@ -25,7 +26,8 @@ const modalConfigs = [
   { number: 5, name: "Calculator", Component: Calculator, bgColor: "#ffffff", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Taschenrechner mit Kettenrechnung und Tastatursteuerung." },
   { number: 6, name: "Pizza Calc", Component: PizzaCalc, bgColor: "#ffffff", modalDate: { year: "2024", month: "May", day: "8th" }, description: "Vergleicht zwei Pizzen nach Preis pro Fläche." },
   { number: 7, name: "Scroll Animation", Component: ScrollAnimation, bgColor: "#ffffff", modalDate: { year: "2024", month: "June", day: "20th" }, description: "Fade-in-Effekte beim Scrollen." },
-  { number: 8, name: "Colors", Component: Colors, bgColor: "#ffffff", modalDate: { year: "2024", month: "June", day: "21st" }, description: "Die komplette Farbpalette, Klick kopiert die Klasse." }
+  { number: 8, name: "Colors", Component: Colors, bgColor: "#ffffff", modalDate: { year: "2024", month: "June", day: "21st" }, description: "Die komplette Farbpalette, Klick kopiert die Klasse." },
+  { number: 9, name: "Weather", Component: WeatherApp, bgColor: "#ffffff", modalDate: { year: "2026", month: "December", day: "5th" }, description: "Aktuelles Wetter und 7-Tage-Vorhersage für einen Ort." }
 ];
 
 export default function Home() {
