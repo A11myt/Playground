@@ -111,11 +111,21 @@ test("swiping inside a text field does not flip the page", async ({ page }) => {
 });
 
 const TOOL_HASHES = ["", "#text-cutter", "#prio-list", "#radial-menu", "#calculator", "#pizza-calc", "#colors"];
+const TOOL_NAMES: Record<string, string> = {
+  "": "Übersicht", "#text-cutter": "Text Cutter", "#prio-list": "Prio List", "#radial-menu": "Radial Menu",
+  "#calculator": "Calculator", "#pizza-calc": "Pizza Calc", "#colors": "Colors",
+};
+
+/** Opens a tool by deep link and waits until the page really shows it (the hash is applied after hydration). */
+async function openTool(page: import("@playwright/test").Page, hash: string) {
+  await page.goto(`/${hash}`);
+  await expect(activePage(page).locator("[data-tool-footer]")).toContainText(TOOL_NAMES[hash]);
+  await page.waitForTimeout(600); // slide transition
+}
 
 test("tap targets in every tool are at least 40 px", async ({ page }) => {
   for (const hash of TOOL_HASHES) {
-    await page.goto(`/${hash}`);
-    await page.waitForTimeout(600);
+    await openTool(page, hash);
     // Radial menu items only exist for the finger once the menu is open.
     if (hash === "#radial-menu") {
       await activePage(page).getByRole("button", { name: "Menü öffnen" }).click();
@@ -135,7 +145,7 @@ test("tap targets in every tool are at least 40 px", async ({ page }) => {
 
 test("form fields use ≥ 16 px text so iOS does not zoom on focus", async ({ page }) => {
   for (const hash of ["#text-cutter", "#prio-list", "#pizza-calc"]) {
-    await page.goto(`/${hash}`);
+    await openTool(page, hash);
     const sizes = await activePage(page).evaluate((root) =>
       [...root.querySelectorAll<HTMLElement>("input, select, textarea")].map((el) => parseFloat(getComputedStyle(el).fontSize))
     );
@@ -145,14 +155,14 @@ test("form fields use ≥ 16 px text so iOS does not zoom on focus", async ({ pa
 });
 
 test("number fields open the decimal keypad", async ({ page }) => {
-  await page.goto("/#pizza-calc");
+  await openTool(page, "#pizza-calc");
   const fields = activePage(page).locator('input[type="number"]');
   await expect(fields).toHaveCount(4);
   for (const field of await fields.all()) await expect(field).toHaveAttribute("inputmode", "decimal");
 });
 
 test("prio list: input gets a full row, adding works by tap", async ({ page }) => {
-  await page.goto("/#prio-list");
+  await openTool(page, "#prio-list");
   const root = activePage(page);
   const input = root.getByPlaceholder("Neue Aufgabe hinzufügen…");
   const form = (await root.locator("form").boundingBox())!;
@@ -169,9 +179,9 @@ test("texts say tap instead of click on touch devices", async ({ page }) => {
   await page.goto("/");
   await expect(activePage(page).getByText("Tippe eine Kachel an", { exact: false })).toBeVisible();
   await expect(activePage(page).getByText("Zifferntaste", { exact: false })).toBeHidden();
-  await page.goto("/#radial-menu");
+  await openTool(page, "#radial-menu");
   await expect(activePage(page).getByText("Tippe", { exact: true })).toBeVisible();
-  await page.goto("/#calculator");
+  await openTool(page, "#calculator");
   await expect(activePage(page).getByText("dann geht auch die Tastatur", { exact: false })).toBeHidden();
 });
 
@@ -180,12 +190,11 @@ test.describe("small phone (320 px)", () => {
 
   test("no horizontal overflow, radial menu stays inside the card", async ({ page }) => {
     for (const hash of TOOL_HASHES) {
-      await page.goto(`/${hash}`);
+      await openTool(page, hash);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `horizontal overflow on ${hash || "/"}`).toBeLessThanOrEqual(0);
     }
-    await page.goto("/#radial-menu");
-    await page.waitForTimeout(600);
+    await openTool(page, "#radial-menu");
     await activePage(page).getByRole("button", { name: "Menü öffnen" }).click();
     await page.waitForTimeout(500);
     const card = (await activePage(page).locator("[data-tool-card]").boundingBox())!;
