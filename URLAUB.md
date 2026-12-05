@@ -26,7 +26,7 @@ oft außerhalb des Bildes. Die Roadmap führt „Mobile“ schon unter „Jetzt�
 - [x] **M2 Wischgesten.** Reine Logik `src/lib/swipe.ts` (Schwelle,
       Richtung, Achse, innere Scrollbereiche) mit Vitest, im ToolPager per
       Touch-Events, e2e-Test mit echten Touch-Events.
-- [ ] **M3 Vor/Zurück-Knöpfe und Pfeiltasten.** Sichtbare Knöpfe in der
+- [x] **M3 Vor/Zurück-Knöpfe und Pfeiltasten.** Sichtbare Knöpfe in der
       Fußleiste, `ArrowUp/Down`, `PageUp/Down`, `Home/End`; ARIA-Live-Ansage
       für den Seitenwechsel.
 - [ ] **M4 Tools touch-tauglich.** Prio-List-Eingabe umbrechen,
@@ -65,7 +65,7 @@ oft außerhalb des Bildes. Die Roadmap führt „Mobile“ schon unter „Jetzt�
 
 ## Stand
 
-**Lauf 1 (2026-12-05):** Plan geschrieben, M1 und M2 erledigt.
+**Lauf 1 (2026-12-05):** Plan geschrieben, M1, M2 und M3 erledigt.
 
 - M1: Playwright läuft in zwei Projekten (`desktop`, `mobile` = Pixel 7 mit
   Touch), Handy-Prüfungen in `e2e/mobile.spec.ts`. Layout nutzt `100dvh`,
@@ -90,4 +90,11 @@ oft außerhalb des Bildes. Die Roadmap führt „Mobile“ schon unter „Jetzt�
   nicht dazwischenfunkt. e2e-Tests wischen mit echten CDP-Touch-Events.
 - Nicht geprüft: echtes iOS-Safari/Android-Gerät (Gefühl der Schwellen,
   Gummiband). Steht in TODO-Jason.md.
-- Als Nächstes: M3 (Vor/Zurück-Knöpfe, Pfeiltasten, ARIA-Ansage).
+- M3: Fußleiste mit Vor/Zurück-Knöpfen (40 px am Handy, 28 px mit Maus)
+  und „n / 8“. Tasten: Pfeile, Bild auf/ab, Pos1/Ende (nicht in
+  Eingabefeldern, ein fokussierter Scrollbereich scrollt zuerst). Eine
+  `aria-live`-Zeile sagt den Seitenwechsel an. Nicht sichtbare Seiten sind
+  jetzt `inert` (vorher konnte man per Tab in versteckte Tools springen).
+  Am Handy heißt der Hinweis nur noch „Wischen“ (ohne Pfeil).
+- Als Nächstes: M4 (Tools touch-tauglich). Gefunden dafür zusätzlich: Im
+  Dark Mode ist der Untertitel der Übersicht kaum lesbar.

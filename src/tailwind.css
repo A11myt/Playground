@@ -901,6 +901,10 @@ h4 {
   height: 0.25rem !important;
 }
 
+.h-10 {
+  height: 2.5rem !important;
+}
+
 .h-11 {
   height: 2.75rem !important;
 }
@@ -979,6 +983,10 @@ h4 {
 
 .w-1 {
   width: 0.25rem !important;
+}
+
+.w-10 {
+  width: 2.5rem !important;
 }
 
 .w-12 {
@@ -1472,6 +1480,10 @@ h4 {
   font-weight: 500 !important;
 }
 
+.font-normal {
+  font-weight: 400 !important;
+}
+
 .font-semibold {
   font-weight: 600 !important;
 }
@@ -1543,6 +1555,10 @@ h4 {
 
 .line-through {
   text-decoration-line: line-through !important;
+}
+
+.opacity-60 {
+  opacity: 0.6 !important;
 }
 
 .shadow-lg {
@@ -1757,6 +1773,10 @@ p {
   background-color: var(--futureOrange-600) !important;
 }
 
+.hover\:bg-light-100:hover {
+  background-color: var(--light-100) !important;
+}
+
 .hover\:bg-light-200:hover {
   background-color: var(--light-200) !important;
 }
@@ -1788,6 +1808,14 @@ p {
   --tw-ring-color: var(--futureOrange-500) !important;
 }
 
+.disabled\:pointer-events-none:disabled {
+  pointer-events: none !important;
+}
+
+.disabled\:opacity-30:disabled {
+  opacity: 0.3 !important;
+}
+
 .disabled\:opacity-40:disabled {
   opacity: 0.4 !important;
 }
@@ -1812,6 +1840,16 @@ p {
 
   .touch\:hidden {
     display: none !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pointer-fine\:h-7 {
+    height: 1.75rem !important;
+  }
+
+  .pointer-fine\:w-7 {
+    width: 1.75rem !important;
   }
 }
 

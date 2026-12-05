@@ -28,7 +28,7 @@ test("active tool chip scrolls into view on deep link", async ({ page }) => {
 
 test("footer hint talks about swiping on touch devices", async ({ page }) => {
   await page.goto("/");
-  await expect(activePage(page).getByText("Wischen für mehr")).toBeVisible();
+  await expect(activePage(page).getByText("Wischen", { exact: true })).toBeVisible();
   await expect(activePage(page).getByText("Weiter scrollen für mehr")).toBeHidden();
 });
 

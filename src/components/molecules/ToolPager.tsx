@@ -44,6 +44,16 @@ function isSwipeExempt(target: HTMLElement | null): boolean {
   return !!target?.closest("input, textarea, select, [contenteditable=true], [data-no-swipe]");
 }
 
+/** Keys that flip one page; arrows left/right too, matching the horizontal swipe. */
+const PAGE_KEYS: Record<string, 1 | -1> = {
+  ArrowDown: 1,
+  ArrowRight: 1,
+  PageDown: 1,
+  ArrowUp: -1,
+  ArrowLeft: -1,
+  PageUp: -1,
+};
+
 interface TouchStart {
   x: number;
   y: number;
@@ -89,6 +99,8 @@ export default function ToolPager({
     if (e.deltaY > 20) goTo(current + 1);
     else if (e.deltaY < -20) goTo(current - 1);
   };
+
+  const currentTool = tools.find((t) => t.number === current);
 
   // Touch: swipe up/left = next tool, down/right = previous. A gesture that
   // scrolled something inside the tool (long list, Colors, Scroll Animation)
@@ -137,14 +149,31 @@ export default function ToolPager({
         (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable);
       if (isTyping) return;
 
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+
       const pressed = Number(e.key);
       if (Number.isInteger(pressed) && pressed >= 1 && pressed <= tools.length) {
         goTo(pressed);
+        return;
+      }
+
+      // Arrow/Page keys flip pages like the wheel; a focused scroll area
+      // inside a tool gets to scroll first. Home/End jump to the ends.
+      const step = PAGE_KEYS[e.key];
+      if (step !== undefined) {
+        if (isAnimating.current) return;
+        const vertical = e.key !== "ArrowLeft" && e.key !== "ArrowRight";
+        if (vertical && target && canScrollInside(target, document.body, step)) return;
+        e.preventDefault();
+        goTo(current + step);
+      } else if (e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        goTo(e.key === "Home" ? 1 : tools.length);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [tools.length, goTo]);
+  }, [tools.length, goTo, current]);
 
   return (
     <div
@@ -159,6 +188,8 @@ export default function ToolPager({
         <div
           key={tool.number}
           aria-hidden={tool.number !== current}
+          // Off-screen pages must not be reachable with Tab either.
+          {...(tool.number !== current ? { inert: "" } : {})}
           className="absolute inset-0 transition-transform duration-500 ease-in-out"
           style={{ transform: `translateY(${(tool.number - current) * 100}%)` }}
         >
@@ -169,6 +200,9 @@ export default function ToolPager({
             date={tool.modalDate}
             hasNext={tool.number === current && tool.number < tools.length}
             onNext={() => goTo(current + 1)}
+            hasPrev={tool.number === current && tool.number > 1}
+            onPrev={() => goTo(current - 1)}
+            total={tools.length}
           >
             {tool.isOverview ? (
               <Overview
@@ -181,6 +215,10 @@ export default function ToolPager({
           </Modal>
         </div>
       ))}
+      {/* Announces the page change for screen readers (swipe, keys, buttons). */}
+      <p data-page-announcer className="sr-only" aria-live="polite" aria-atomic="true">
+        {currentTool ? `${currentTool.name}, Tool ${currentTool.number} von ${tools.length}` : ""}
+      </p>
     </div>
   );
 }
