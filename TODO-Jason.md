@@ -14,5 +14,5 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       die in CI laufen könnten.
 - [ ] **Lokale `CLAUDE.md` um „Verify“ ergänzen.** Sie ist per `.gitignore`
       ausgeschlossen, daher kann Claude sie nicht im PR pflegen. Vorschlag:
-      `npm run lint && npm test && npm run tailwind && npm run build && npm run e2e`
+      `npm run lint && npm run typecheck && npm test && npm run tailwind && npm run build && npm run e2e`
       (wie im README unter „Prüfen“). Oder: `CLAUDE.md` doch einchecken?

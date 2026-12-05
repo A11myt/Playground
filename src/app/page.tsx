@@ -12,6 +12,7 @@ import ScrollAnimation from "@/components/atomics/ScrollAnimation";
 import Colors from "@/components/atomics/Colors";
 import PizzaCalc from "@/tools/PizzaCalc";
 import { hashForTool, toolFromHash } from "@/lib/deepLink";
+import { syncThemeColor } from "@/lib/theme";
 
 // Rendered by ToolPager itself (see `isOverview` below) — never mounted directly.
 const NoComponent = () => null;
@@ -66,6 +67,7 @@ export default function Home() {
       localStorage.setItem("theme", "dark");
       window.document.documentElement.classList.add("dark");
     }
+    syncThemeColor(!isDarkMode);
     setIsDarkMode(!isDarkMode);
   };
 

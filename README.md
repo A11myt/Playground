@@ -39,10 +39,17 @@ sondern als `src/tailwind.css` vorgebaut).
 
 ```bash
 npm run lint
+npm run typecheck  # tsc --noEmit, prüft auch Tests und e2e
 npm test           # Vitest, reine Logik in src/lib
 npm run tailwind && npm run build
 npm run e2e        # Playwright gegen den Build (startet next start auf :3100)
+npm run shots      # optional: Screenshots aller Tools (Handy hell/dunkel, Desktop)
 ```
+
+`npm run e2e` läuft in zwei Projekten: `desktop` (1280×800) und `mobile`
+(Pixel 7 mit Touch). Handy-spezifische Prüfungen stehen in
+`e2e/mobile.spec.ts`. `npm run shots` legt PNGs nach
+`e2e/.results/shots/` (nicht eingecheckt).
 
 Die Smoke-Tests (`e2e/smoke.spec.ts`) öffnen jedes Tool, prüfen auf
 Konsolenfehler und decken Deep Links, Dark Mode vor der Hydration, das
@@ -56,7 +63,8 @@ src/app/          Layout, Seite, Navbar, Modal-Rahmen
 src/components/   atomics / molecules (Tools und UI-Bausteine)
 src/tools/        größere Tools (PizzaCalc)
 src/lib/          reine Logik ohne React, mit Tests in src/lib/__tests__
-e2e/              Playwright-Smoke-Tests
+e2e/              Playwright-Tests (Desktop + Handy)
+scripts/          Hilfsskripte (Screenshots)
 ```
 
 Neues Tool: Komponente anlegen, in `src/app/page.tsx` in `modalConfigs`

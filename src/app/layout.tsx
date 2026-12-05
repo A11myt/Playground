@@ -1,15 +1,20 @@
 import "../tailwind.css";
 import type { Metadata } from "next";
+import { THEME_COLORS } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "Jason Playground — Frontend Experiments",
   description: "A personal playground of small frontend experiments and tools, built with Next.js, TypeScript and Tailwind CSS.",
+  viewport: { width: "device-width", initialScale: 1 },
 };
 
 // Runs before the first paint so a stored dark theme is applied without a
 // light flash. Must stay tiny and dependency-free; mirrors the toggle in
 // page.tsx (localStorage key "theme", class "dark" on <html>).
-const themeScript = `try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
+// It also creates <meta name="theme-color"> (browser-bar colour) itself:
+// a React-rendered meta whose content the script changed gets duplicated on
+// hydration, so this tag stays outside React and syncThemeColor() updates it.
+const themeScript = `try{var d=localStorage.getItem("theme")==="dark";if(d)document.documentElement.classList.add("dark");var m=document.createElement("meta");m.name="theme-color";m.content=d?"${THEME_COLORS.dark}":"${THEME_COLORS.light}";document.head.appendChild(m)}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -32,7 +37,9 @@ export default function RootLayout({
 
 function Playground({ children }: { children: React.ReactNode;}) {
   return (
-    <div className="w-screen h-screen flex flex-row ">
+    // 100dvh instead of h-screen: on phones 100vh is taller than the visible
+    // area while the address bar is shown, which hid the footer.
+    <div className="flex h-[100dvh] w-screen flex-row">
       {children}
     </div>
   );

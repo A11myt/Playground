@@ -801,6 +801,10 @@ h4 {
   border-width: 0 !important;
 }
 
+.visible {
+  visibility: visible !important;
+}
+
 .absolute {
   position: absolute !important;
 }
@@ -877,6 +881,10 @@ h4 {
   display: block !important;
 }
 
+.inline {
+  display: inline !important;
+}
+
 .flex {
   display: flex !important;
 }
@@ -931,6 +939,10 @@ h4 {
 
 .h-8 {
   height: 2rem !important;
+}
+
+.h-\[100dvh\] {
+  height: 100dvh !important;
 }
 
 .h-\[280px\] {
@@ -1787,6 +1799,16 @@ p {
 .group:hover .group-hover\:text-white {
   --tw-text-opacity: 1 !important;
   color: rgb(255 255 255 / var(--tw-text-opacity)) !important;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .touch\:inline {
+    display: inline !important;
+  }
+
+  .touch\:hidden {
+    display: none !important;
+  }
 }
 
 :is(.dark .dark\:border-night-100) {

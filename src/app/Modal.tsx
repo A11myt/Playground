@@ -25,7 +25,7 @@ export default function Modal({
         </div>
       </div>
 
-      <div className="flex w-full items-center justify-between rounded-xl border border-light-200 bg-snow-50/90 px-4 py-3 text-light-700 backdrop-blur-md dark:border-night-100 dark:bg-night-200/90 dark:text-snow-100">
+      <div data-tool-footer className="flex w-full items-center justify-between rounded-xl border border-light-200 bg-snow-50/90 px-4 py-3 text-light-700 backdrop-blur-md dark:border-night-100 dark:bg-night-200/90 dark:text-snow-100">
         <div className="flex min-w-0 items-center gap-3">
           <span
             className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -41,7 +41,8 @@ export default function Modal({
               onClick={onNext}
               className="ml-2 flex min-w-0 items-center gap-1 truncate text-xs text-light-400 transition-colors hover:text-futureOrange-500 dark:text-night-50"
             >
-              <span className="truncate">Weiter scrollen für mehr</span>
+              <span className="truncate touch:hidden">Weiter scrollen für mehr</span>
+              <span className="hidden truncate touch:inline">Wischen für mehr</span>
               <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
                 <path d="M4 7l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>

@@ -8,11 +8,13 @@
     "build": "next build",
     "start-server": "next start",
     "lint": "next lint",
+    "typecheck": "tsc --noEmit",
     "tailwind-watcher": "npx tailwindcss -i ./src/styles/globals.css -o ./src/tailwind.css --watch",
     "tailwind": "npx tailwindcss -i ./src/styles/globals.css -o ./src/tailwind.css",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
     "@types/jsonwebtoken": "^9.0.4",
