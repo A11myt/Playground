@@ -11,9 +11,12 @@ beschlossen.
 - **Mobile und Dark Mode nach System:** im Urlaubs-PR „Playground am Handy“
   (Wischen, Vor/Zurück, touch-taugliche Tools, Startbildschirm,
   `prefers-color-scheme`). Offen: Test auf echten Geräten.
-- **Zifferntaste für Tool 10+:** Mit Weather sind es 9 Tools, die Tasten 1–9
-  sind voll. Für ein zehntes Tool braucht es eine Idee (z. B. `0` = 10 oder
-  zweistellige Eingabe).
+- **Tool 11+:** Taste `0` ist jetzt Tool 10 (Timer), damit ist die
+  Ziffernreihe voll. Ein elftes Tool bräuchte eine neue Idee (z. B.
+  zweistellige Eingabe oder nur über Seitenleiste/Wischen erreichbar).
+- **Timer ausbauen:** Benachrichtigung bei gesperrtem Handy (Notification
+  API, braucht HTTPS und Service Worker), Restzeit im Tab-Titel, mehrere
+  Timer gleichzeitig, Tastatur (Leertaste = Start/Pause).
 
 ## Bald
 
@@ -35,6 +38,13 @@ beschlossen.
 - Tool-Datum (`modalDate`) als echtes ISO-Datum speichern statt drei Strings.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
+
+## Erledigt (2026-12-05, vierter Lauf)
+
+- Timer (Tool 10): Countdown mit Schnellwahl, eigener Dauer, „+1 min“ und
+  Alarm (Web Audio + Vibration), Stoppuhr mit Runden; über Zeitstempel und
+  `localStorage`, läuft also bei gesperrtem Handy/Neuladen richtig weiter.
+- Taste `0` öffnet Tool 10, die Übersicht zeigt pro Kachel die echte Taste.
 
 ## Erledigt (2026-12-05, dritter Lauf)
 
