@@ -8,11 +8,12 @@ beschlossen.
 - **Verify-Abschnitt festhalten.** `CLAUDE.md` ist per `.gitignore` lokal.
   Die Prüfschritte stehen jetzt im README („Prüfen“); wer will, kopiert sie in
   die lokale `CLAUDE.md`.
-- **Dark Mode nach Systemeinstellung**, solange nichts gespeichert ist
-  (`prefers-color-scheme`). Ist eine kleine Änderung am Theme-Script in
-  `layout.tsx`, ändert aber das Standard-Aussehen, daher nicht nebenbei.
-- **Mobile**: Mausrad-Navigation gibt es auf dem Handy nicht; Wischgesten
-  oder Pfeil-Buttons ergänzen. Im Smoke-Test ein Handy-Viewport dazu.
+- **Mobile und Dark Mode nach System:** im Urlaubs-PR „Playground am Handy“
+  (Wischen, Vor/Zurück, touch-taugliche Tools, Startbildschirm,
+  `prefers-color-scheme`). Offen: Test auf echten Geräten.
+- **Farb-Variablen mit Alpha-Kanal** (`rgb(var(--x) / <alpha-value>)`), damit
+  `bg-snow-50/90` & Co. wirken; derzeit ignoriert Tailwind die Deckkraft bei
+  den `var(--…)`-Farben.
 
 ## Bald
 
@@ -30,9 +31,6 @@ beschlossen.
   `next-themes`. Entfernen, sobald klar ist, dass nichts davon geplant ist.
 - `package.json` heißt noch `"buisness"`.
 - Tool-Datum (`modalDate`) als echtes ISO-Datum speichern statt drei Strings.
-- `tsc --noEmit` meldet einen Fehler in `calculator.test.ts` (Spread über
-  String bei `target: es5`); `next build` prüft die Tests nicht. Lösung:
-  `target` auf `es2017` heben oder `Array.from` im Test.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
 

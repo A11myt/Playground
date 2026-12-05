@@ -12,7 +12,7 @@ import ScrollAnimation from "@/components/atomics/ScrollAnimation";
 import Colors from "@/components/atomics/Colors";
 import PizzaCalc from "@/tools/PizzaCalc";
 import { hashForTool, toolFromHash } from "@/lib/deepLink";
-import { syncThemeColor } from "@/lib/theme";
+import { DARK_QUERY, applyTheme, isDarkTheme, readStoredTheme, storeTheme } from "@/lib/theme";
 
 // Rendered by ToolPager itself (see `isOverview` below) — never mounted directly.
 const NoComponent = () => null;
@@ -59,24 +59,29 @@ export default function Home() {
     window.history.replaceState(null, "", `${pathname}${search}${hash}`);
   }, [currentModal]);
 
-  const toggleDarkMode = () => {
-    if (isDarkMode) {
-      window.document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    } else {
-      localStorage.setItem("theme", "dark");
-      window.document.documentElement.classList.add("dark");
-    }
-    syncThemeColor(!isDarkMode);
-    setIsDarkMode(!isDarkMode);
-  };
-
   const [isDarkMode, setIsDarkMode] = useState(false);
 
+  // The button stores an explicit choice, which then wins over the system.
+  const toggleDarkMode = () => {
+    const next = !isDarkMode;
+    storeTheme(next ? "dark" : "light");
+    applyTheme(next);
+    setIsDarkMode(next);
+  };
+
   // The class itself is already set by the theme script in layout.tsx;
-  // only sync the toggle icon here.
+  // sync the toggle icon here. Without a stored choice the page follows the
+  // system setting live (e.g. the phone switching to dark in the evening).
   useEffect(() => {
     setIsDarkMode(document.documentElement.classList.contains("dark"));
+    const media = window.matchMedia(DARK_QUERY);
+    const onSystemChange = () => {
+      const dark = isDarkTheme(readStoredTheme(), media.matches);
+      applyTheme(dark);
+      setIsDarkMode(dark);
+    };
+    media.addEventListener("change", onSystemChange);
+    return () => media.removeEventListener("change", onSystemChange);
   }, []);
 
 

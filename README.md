@@ -4,7 +4,8 @@ Persönlicher Frontend-Spielplatz: kleine Tools und UI-Experimente in einer
 Next.js-App, die man per Seitenleiste, Mausrad, Zifferntasten (1–9) oder
 Pfeil-/Bild-Tasten (Pos1/Ende springen an die Enden), die Pfeilknöpfe in der
 Fußleiste oder am Handy per Wischen (hoch/links = weiter, runter/rechts =
-zurück) durchblättert. Mit Dark Mode (Nord-Farben) und eigener Farbpalette.
+zurück) durchblättert. Mit Dark Mode (Nord-Farben; folgt der Systemeinstellung,
+bis man per Knopf selbst wählt) und eigener Farbpalette.
 Jedes Tool ist direkt verlinkbar, z. B. `/#calculator` oder `/#5`.
 Am Handy lässt sich der Playground als App auf den Startbildschirm legen
 („Zum Home-Bildschirm“ bzw. „App installieren“): eigenes Icon, Vollbild,

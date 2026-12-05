@@ -120,3 +120,37 @@ test("hidden tool pages are not reachable with Tab", async ({ page }) => {
     expect(inHiddenPage).toBe(false);
   }
 });
+
+test.describe("theme follows the system until chosen", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("dark system without stored choice: dark before hydration", async ({ page }) => {
+    await page.route("**/_next/static/chunks/**", (route) => route.abort());
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#2E3440");
+  });
+
+  test("switches live with the system, a stored choice wins", async ({ page }) => {
+    const errors = collectErrors(page);
+    const html = page.locator("html");
+    await page.goto("/");
+    await expect(html).toHaveClass(/\bdark\b/);
+
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(html).toHaveClass(/\bdark\b/);
+
+    // Explicit choice: light, and it stays light when the system changes or on reload.
+    await page.getByRole("button", { name: "Farbschema wechseln" }).click();
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe("light");
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await page.reload();
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    expect(errors).toEqual([]);
+  });
+});

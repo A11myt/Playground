@@ -1,6 +1,6 @@
 import "../tailwind.css";
 import type { Metadata } from "next";
-import { THEME_COLORS } from "@/lib/theme";
+import { DARK_QUERY, THEME_COLORS, THEME_STORAGE_KEY } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "Jason Playground — Frontend Experiments",
@@ -14,13 +14,14 @@ export const metadata: Metadata = {
   applicationName: "Playground",
 };
 
-// Runs before the first paint so a stored dark theme is applied without a
-// light flash. Must stay tiny and dependency-free; mirrors the toggle in
-// page.tsx (localStorage key "theme", class "dark" on <html>).
+// Runs before the first paint so the dark theme is applied without a light
+// flash. Must stay tiny and dependency-free; mirrors isDarkTheme() in
+// src/lib/theme.ts: a stored choice (localStorage "theme") wins, otherwise
+// the system setting (prefers-color-scheme). Sets class "dark" on <html>.
 // It also creates <meta name="theme-color"> (browser-bar colour) itself:
 // a React-rendered meta whose content the script changed gets duplicated on
 // hydration, so this tag stays outside React and syncThemeColor() updates it.
-const themeScript = `try{var d=localStorage.getItem("theme")==="dark";if(d)document.documentElement.classList.add("dark");var m=document.createElement("meta");m.name="theme-color";m.content=d?"${THEME_COLORS.dark}":"${THEME_COLORS.light}";document.head.appendChild(m)}catch(e){}`;
+const themeScript = `try{var s=null;try{s=localStorage.getItem("${THEME_STORAGE_KEY}")}catch(e){}var d=s==="dark"||(s!=="light"&&matchMedia("${DARK_QUERY}").matches);if(d)document.documentElement.classList.add("dark");var m=document.createElement("meta");m.name="theme-color";m.content=d?"${THEME_COLORS.dark}":"${THEME_COLORS.light}";document.head.appendChild(m)}catch(e){}`;
 
 export default function RootLayout({
   children,
