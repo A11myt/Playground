@@ -14,5 +14,13 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       die in CI laufen könnten.
 - [ ] **Lokale `CLAUDE.md` um „Verify“ ergänzen.** Sie ist per `.gitignore`
       ausgeschlossen, daher kann Claude sie nicht im PR pflegen. Vorschlag:
-      `npm run lint && npm test && npm run tailwind && npm run build && npm run e2e`
+      `npm run lint && npm run typecheck && npm test && npm run tailwind && npm run build && npm run e2e`
       (wie im README unter „Prüfen“). Oder: `CLAUDE.md` doch einchecken?
+- [ ] **Am Handy ausprobieren** (Urlaubs-PR „Playground am Handy“):
+      Wischen hoch/runter/links/rechts, lange Listen (Colors, Prio List)
+      erst scrollen, dann blättern, Pull-to-Refresh sollte nicht mehr
+      auslösen. Fühlen sich die Schwellen gut an? (Werte in `src/lib/swipe.ts`.)
+      Außerdem: „Zum Home-Bildschirm“ (iOS) bzw. „App installieren“ (Android),
+      Icon und Name „Playground“ ok? Als App: Kopfzeile nicht unter der
+      Notch, Fußleiste nicht unter der Home-Leiste? Dark Mode folgt dem
+      Handy, bis du den Knopf drückst. Pizza Calc öffnet die Zahlentastatur?

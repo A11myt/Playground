@@ -70,3 +70,87 @@ test("text cutter keeps escaped quotes", async ({ page }) => {
   await tool.getByPlaceholder("Text mit Anführungszeichen hier einfügen…").fill('{ "a": "x \\" y" }');
   await expect(tool.getByPlaceholder("Ergebnis erscheint hier")).toHaveValue('{"a":"x \\" y"}');
 });
+
+test("arrow, page and Home/End keys flip pages; footer buttons too", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/#prio-list");
+  await expect(activePage(page)).toContainText("Prio List");
+  await page.waitForTimeout(550);
+
+  await page.keyboard.press("ArrowDown");
+  await expect(page).toHaveURL(/#radial-menu$/);
+  await page.waitForTimeout(550);
+  await page.keyboard.press("PageUp");
+  await expect(page).toHaveURL(/#prio-list$/);
+  await page.waitForTimeout(550);
+  await page.keyboard.press("End");
+  await expect(page).toHaveURL(/#colors$/);
+  await page.waitForTimeout(550);
+  await page.keyboard.press("Home");
+  await expect(page).toHaveURL(/\/$/);
+  await page.waitForTimeout(550);
+
+  const footer = activePage(page).locator("[data-tool-footer]");
+  await expect(footer.getByRole("button", { name: "Vorheriges Tool" })).toBeDisabled();
+  await footer.getByRole("button", { name: "Nächstes Tool" }).click();
+  await expect(page).toHaveURL(/#text-cutter$/);
+  await expect(page.locator("[data-page-announcer]")).toHaveText("Text Cutter, Tool 2 von 8");
+  await page.waitForTimeout(550);
+  await activePage(page).locator("[data-tool-footer]").getByRole("button", { name: "Vorheriges Tool" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(errors).toEqual([]);
+});
+
+test("arrow keys in a text field do not flip the page", async ({ page }) => {
+  await page.goto("/#prio-list");
+  await page.waitForTimeout(550);
+  await activePage(page).getByPlaceholder("Neue Aufgabe hinzufügen…").focus();
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/#prio-list$/);
+});
+
+test("hidden tool pages are not reachable with Tab", async ({ page }) => {
+  await page.goto("/#text-cutter");
+  await page.waitForTimeout(550);
+  // Off-screen pages are inert, so none of their controls can take focus.
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press("Tab");
+    const inHiddenPage = await page.evaluate(() => !!document.activeElement?.closest('[aria-hidden="true"]'));
+    expect(inHiddenPage).toBe(false);
+  }
+});
+
+test.describe("theme follows the system until chosen", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("dark system without stored choice: dark before hydration", async ({ page }) => {
+    await page.route("**/_next/static/chunks/**", (route) => route.abort());
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#2E3440");
+  });
+
+  test("switches live with the system, a stored choice wins", async ({ page }) => {
+    const errors = collectErrors(page);
+    const html = page.locator("html");
+    await page.goto("/");
+    await expect(html).toHaveClass(/\bdark\b/);
+
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(html).toHaveClass(/\bdark\b/);
+
+    // Explicit choice: light, and it stays light when the system changes or on reload.
+    await page.getByRole("button", { name: "Farbschema wechseln" }).click();
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe("light");
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    await page.reload();
+    await expect(html).not.toHaveClass(/\bdark\b/);
+    expect(errors).toEqual([]);
+  });
+});

@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 const config: Config = {
   content: [
@@ -69,6 +70,7 @@ const config: Config = {
           50: "var(--snow-50)",
           100: "var(--snow-100)",
           200: "var(--snow-200)",
+          300: "var(--snow-300)",
         },
         frost: {
           50: "var(--frost-50)",
@@ -146,6 +148,12 @@ const config: Config = {
     },
   },
   plugins: [
+    // `touch:` = phones/tablets without a hovering pointer, e.g. to show
+    // "Wischen" instead of "Scrollen". `pointer-fine:` = mouse/trackpad.
+    plugin(({ addVariant }) => {
+      addVariant("touch", "@media (hover: none) and (pointer: coarse)");
+      addVariant("pointer-fine", "@media (hover: hover) and (pointer: fine)");
+    }),
     // plugin(function ({ addComponents }) {
     //   const newComponents = {
     //     '.vertical-rl': {

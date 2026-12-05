@@ -1,9 +1,15 @@
 # Playground
 
 Persönlicher Frontend-Spielplatz: kleine Tools und UI-Experimente in einer
-Next.js-App, die man per Seitenleiste, Mausrad oder Zifferntasten (1–9)
-durchblättert. Mit Dark Mode (Nord-Farben) und eigener Farbpalette.
+Next.js-App, die man per Seitenleiste, Mausrad, Zifferntasten (1–9) oder
+Pfeil-/Bild-Tasten (Pos1/Ende springen an die Enden), die Pfeilknöpfe in der
+Fußleiste oder am Handy per Wischen (hoch/links = weiter, runter/rechts =
+zurück) durchblättert. Mit Dark Mode (Nord-Farben; folgt der Systemeinstellung,
+bis man per Knopf selbst wählt) und eigener Farbpalette.
 Jedes Tool ist direkt verlinkbar, z. B. `/#calculator` oder `/#5`.
+Am Handy lässt sich der Playground als App auf den Startbildschirm legen
+(„Zum Home-Bildschirm“ bzw. „App installieren“): eigenes Icon, Vollbild,
+Abstände für Notch und Home-Leiste. Kein Service Worker, also kein Offline-Modus.
 
 ## Tools
 
@@ -39,10 +45,17 @@ sondern als `src/tailwind.css` vorgebaut).
 
 ```bash
 npm run lint
+npm run typecheck  # tsc --noEmit, prüft auch Tests und e2e
 npm test           # Vitest, reine Logik in src/lib
 npm run tailwind && npm run build
 npm run e2e        # Playwright gegen den Build (startet next start auf :3100)
+npm run shots      # optional: Screenshots aller Tools (Handy hell/dunkel, Desktop)
 ```
+
+`npm run e2e` läuft in zwei Projekten: `desktop` (1280×800) und `mobile`
+(Pixel 7 mit Touch). Handy-spezifische Prüfungen stehen in
+`e2e/mobile.spec.ts`. `npm run shots` legt PNGs nach
+`e2e/.results/shots/` (nicht eingecheckt).
 
 Die Smoke-Tests (`e2e/smoke.spec.ts`) öffnen jedes Tool, prüfen auf
 Konsolenfehler und decken Deep Links, Dark Mode vor der Hydration, das
@@ -56,8 +69,18 @@ src/app/          Layout, Seite, Navbar, Modal-Rahmen
 src/components/   atomics / molecules (Tools und UI-Bausteine)
 src/tools/        größere Tools (PizzaCalc)
 src/lib/          reine Logik ohne React, mit Tests in src/lib/__tests__
-e2e/              Playwright-Smoke-Tests
+e2e/              Playwright-Tests (Desktop + Handy)
+scripts/          Hilfsskripte (Screenshots, App-Icons)
 ```
+
+App-Icons: Quelle ist `scripts/icon.svg` (auch als Favicon `src/app/icon.svg`).
+Nach Änderungen `npm run icons` ausführen, das rendert die PNGs
+(`public/icons/`, `src/app/apple-icon.png`) per Playwright; sie werden eingecheckt.
+Das Manifest kommt aus `src/app/manifest.ts`.
+
+Am Handy gilt: Tap-Ziele mindestens 40 px, Formularfelder mindestens 16 px
+Schrift (sonst zoomt iOS beim Antippen), Hinweise für Maus/Tastatur mit
+`touch:hidden` ausblenden. `e2e/mobile.spec.ts` prüft das für alle Tools.
 
 Neues Tool: Komponente anlegen, in `src/app/page.tsx` in `modalConfigs`
 eintragen (der Deep Link ergibt sich aus dem Namen) und den Namen in die

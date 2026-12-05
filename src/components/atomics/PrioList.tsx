@@ -75,18 +75,20 @@ export default function PrioList() {
 
   return (
     <div className="flex h-full w-full flex-col gap-4">
-      <form onSubmit={addItem} className="flex gap-2">
+      <form onSubmit={addItem} className="flex flex-wrap gap-2 sm:flex-nowrap">
         <input
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Neue Aufgabe hinzufügen…"
-          className="min-w-0 flex-1 rounded-md border border-light-200 bg-white px-3 py-2 text-sm text-light-900 placeholder:text-light-400 focus:border-futureOrange-500 focus:outline-none dark:border-night-100 dark:bg-night-300 dark:text-snow-50 dark:placeholder:text-night-50"
+          enterKeyHint="done"
+          className="min-w-0 basis-full rounded-md sm:basis-auto sm:flex-1 touch:py-2.5 touch:text-base border border-light-200 bg-white px-3 py-2 text-sm text-light-900 placeholder:text-light-400 focus:border-futureOrange-500 focus:outline-none dark:border-night-100 dark:bg-night-300 dark:text-snow-50 dark:placeholder:text-snow-300"
         />
         <select
           value={priority}
           onChange={(e) => setPriority(Number(e.target.value) as Priority)}
-          className="rounded-md border border-light-200 bg-white px-2 text-sm text-light-900 focus:border-futureOrange-500 focus:outline-none dark:border-night-100 dark:bg-night-300 dark:text-snow-50"
+          aria-label="Priorität"
+          className="min-h-[40px] flex-1 rounded-md border border-light-200 bg-white px-2 text-sm sm:flex-none touch:text-base text-light-900 focus:border-futureOrange-500 focus:outline-none dark:border-night-100 dark:bg-night-300 dark:text-snow-50"
         >
           <option value={3}>Hoch</option>
           <option value={2}>Mittel</option>
@@ -94,13 +96,13 @@ export default function PrioList() {
         </select>
         <button
           type="submit"
-          className="shrink-0 rounded-md bg-futureOrange-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-futureOrange-600"
+          className="min-h-[40px] flex-1 shrink-0 rounded-md bg-futureOrange-500 px-4 py-2 text-sm sm:flex-none font-semibold text-white transition-colors hover:bg-futureOrange-600"
         >
           Hinzufügen
         </button>
       </form>
 
-      <p className="text-xs text-light-500 dark:text-night-50">
+      <p className="text-xs text-light-500 dark:text-snow-300">
         {openCount} offen · {items.length - openCount} erledigt
       </p>
 
@@ -114,15 +116,20 @@ export default function PrioList() {
               type="button"
               aria-label={item.done ? "Als offen markieren" : "Als erledigt markieren"}
               onClick={() => toggleDone(item.id)}
-              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-bold transition-colors ${item.done
+              className="-m-2.5 flex h-10 w-10 shrink-0 items-center justify-center pointer-fine:m-0 pointer-fine:h-5 pointer-fine:w-5"
+            >
+              <span
+                aria-hidden="true"
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-bold transition-colors ${item.done
                 ? "border-futureOrange-500 bg-futureOrange-500 text-white"
                 : "border-light-300 text-transparent dark:border-night-50"
                 }`}
-            >
-              ✓
+              >
+                ✓
+              </span>
             </button>
             <span
-              className={`min-w-0 flex-1 truncate text-sm ${item.done ? "text-light-400 line-through dark:text-night-50" : "text-light-900 dark:text-snow-50"
+              className={`min-w-0 flex-1 truncate text-sm ${item.done ? "text-light-400 line-through dark:text-snow-300" : "text-light-900 dark:text-snow-50"
                 }`}
             >
               {item.text}
@@ -134,14 +141,14 @@ export default function PrioList() {
               type="button"
               aria-label="Aufgabe löschen"
               onClick={() => removeItem(item.id)}
-              className="shrink-0 text-light-400 transition-colors hover:text-futureOrange-500 dark:text-night-50"
+              className="-my-2.5 -mr-2 flex h-10 w-10 shrink-0 items-center justify-center text-light-400 transition-colors hover:text-futureOrange-500 dark:text-snow-300 pointer-fine:m-0 pointer-fine:h-auto pointer-fine:w-auto"
             >
               ✕
             </button>
           </li>
         ))}
         {sortedItems.length === 0 && (
-          <li className="py-6 text-center text-sm text-light-400 dark:text-night-50">
+          <li className="py-6 text-center text-sm text-light-400 dark:text-snow-300">
             Keine Aufgaben — leg oben eine an.
           </li>
         )}

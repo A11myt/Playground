@@ -34,7 +34,7 @@ export default function Navbar(props: {
           <span className="text-lg font-bold tracking-tight text-light-950 dark:text-snow-50">
             Jason<span className="text-futureOrange-500">.</span>Playground
           </span>
-          <span className="hidden text-xs font-medium text-light-500 dark:text-night-50 sm:inline">
+          <span className="hidden text-xs font-medium text-light-500 dark:text-snow-300 sm:inline">
             Frontend Experiments
           </span>
         </button>
@@ -43,7 +43,7 @@ export default function Navbar(props: {
           type="button"
           aria-label="Farbschema wechseln"
           onClick={() => props.toggleDarkMode()}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-light-200 text-light-700 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-500 dark:border-night-100 dark:text-snow-100"
+          className="flex h-8 w-8 items-center justify-center rounded-full border touch:h-10 touch:w-10 border-light-200 text-light-700 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-500 dark:border-night-100 dark:text-snow-100"
         >
           {props.isDarkMode ? <SunIcon /> : <MoonIcon />}
         </button>
