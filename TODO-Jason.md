@@ -20,3 +20,7 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       Wischen hoch/runter/links/rechts, lange Listen (Colors, Prio List)
       erst scrollen, dann blättern, Pull-to-Refresh sollte nicht mehr
       auslösen. Fühlen sich die Schwellen gut an? (Werte in `src/lib/swipe.ts`.)
+      Außerdem: „Zum Home-Bildschirm“ (iOS) bzw. „App installieren“ (Android),
+      Icon und Name „Playground“ ok? Als App: Kopfzeile nicht unter der
+      Notch, Fußleiste nicht unter der Home-Leiste? Dark Mode folgt dem
+      Handy, bis du den Knopf drückst. Pizza Calc öffnet die Zahlentastatur?

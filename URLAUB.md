@@ -29,14 +29,14 @@ oft außerhalb des Bildes. Die Roadmap führt „Mobile“ schon unter „Jetzt�
 - [x] **M3 Vor/Zurück-Knöpfe und Pfeiltasten.** Sichtbare Knöpfe in der
       Fußleiste, `ArrowUp/Down`, `PageUp/Down`, `Home/End`; ARIA-Live-Ansage
       für den Seitenwechsel.
-- [ ] **M4 Tools touch-tauglich.** Prio-List-Eingabe umbrechen,
+- [x] **M4 Tools touch-tauglich.** Prio-List-Eingabe umbrechen,
       Radial Menu auf schmalen Screens skalieren, `inputmode` für
       Zahlenfelder (Pizza Calc), Tap-Ziele ≥ 40 px, Screenshot-Durchsicht
       aller Tools.
-- [ ] **M5 Auf den Startbildschirm.** Web-App-Manifest, Icons (aus SVG
+- [x] **M5 Auf den Startbildschirm.** Web-App-Manifest, Icons (aus SVG
       erzeugt, eingecheckt), `apple-touch-icon`, `display: standalone`,
       Safe-Area-Abstände (Notch). Kein Service Worker.
-- [ ] **M6 Dark Mode nach Systemeinstellung,** solange nichts gespeichert
+- [x] **M6 Dark Mode nach Systemeinstellung,** solange nichts gespeichert
       ist (`prefers-color-scheme`), inkl. Live-Wechsel und e2e-Test.
       Annahme siehe „Fragen an Jason“.
 
@@ -62,6 +62,12 @@ oft außerhalb des Bildes. Die Roadmap führt „Mobile“ schon unter „Jetzt�
    hoch wischen = nächstes Tool, wie beim Scrollen; links/rechts wischen
    blättert ebenfalls (links = weiter), weil das am Handy natürlicher ist.
 3. **App-Name auf dem Startbildschirm (M5):** Annahme „Playground“.
+   Icon: „J.“ hell auf Nord-Dunkel mit orangem Punkt (`scripts/icon.svg`),
+   selbst gezeichnet, keine Lizenzfrage.
+4. **Zurück zu „System“:** Der Knopf speichert immer eine feste Wahl; danach
+   folgt die Seite dem System nicht mehr (bis `localStorage` geleert ist).
+   Alternative: dritter Zustand „System“ oder Wahl löschen, wenn sie dem
+   System entspricht. Annahme: so lassen, weil einfach und vorhersehbar.
 
 ## Stand
 
@@ -98,3 +104,35 @@ oft außerhalb des Bildes. Die Roadmap führt „Mobile“ schon unter „Jetzt�
   Am Handy heißt der Hinweis nur noch „Wischen“ (ohne Pfeil).
 - Als Nächstes: M4 (Tools touch-tauglich). Gefunden dafür zusätzlich: Im
   Dark Mode ist der Untertitel der Übersicht kaum lesbar.
+
+**Lauf 2 (2026-12-05):** M4, M5 und M6 erledigt, damit ist der Plan komplett.
+
+- M4: Screenshot-Durchsicht aller Tools (Handy hell/dunkel, Desktop).
+  Behoben: Prio-List-Eingabe bekommt am Handy eine eigene Zeile, Haken und
+  Löschen haben 40-px-Tap-Flächen (optisch gleich groß). Pizza Calc:
+  `inputmode="decimal"`, „cm“ überlappt den Platzhalter nicht mehr,
+  kompakter, damit das Ergebnis sichtbar bleibt. Radial Menu skaliert über
+  eine CSS-Variable (`min(100px, 26vw)`) bis 320 px. Texte sagen am Handy
+  „Tippe“ statt „Klicke“, Tastaturhinweise (Ziffern-`kbd`, Rechner) sind
+  am Handy weg. Formularfelder am Handy 16 px (kein iOS-Zoom). Der
+  „Wischen“-Hinweis ist kein Mini-Knopf mehr. Dark Mode: neue Farbe
+  `snow-300` (#ABB4C5) für gedämpften Text statt `night-50` (Kontrast vorher
+  ~1,4:1, jetzt ≥ 4,5:1); aktiver Chip im Dark Mode nicht mehr hell.
+  Neue e2e-Tests: Tap-Ziele ≥ 40 px in jedem Tool, 320-px-Handy, 16-px-Felder,
+  Dezimaltastatur, Prio List per Tap, Kontrast.
+- M5: `src/app/manifest.ts` (standalone, 192/512, maskable), Icons aus
+  `scripts/icon.svg` per `npm run icons` (Playwright rendert die PNGs,
+  eingecheckt), `apple-touch-icon` über `src/app/apple-icon.png`,
+  `apple-mobile-web-app-*`, `viewport-fit=cover` und Safe-Area-Abstände am
+  Seitenrahmen. Theme-Knopf am Handy 40 px. `e2e/pwa.spec.ts` prüft Manifest
+  und Icon-Größen. Kein Service Worker (bewusst).
+- M6: Ohne gespeicherte Wahl folgt der Dark Mode `prefers-color-scheme`,
+  auch live. Logik in `src/lib/theme.ts` mit Vitest, Theme-Script spiegelt
+  sie. e2e mit `emulateMedia`.
+- Stolpersteine: Farben sind CSS-Variablen ohne Alpha-Kanal, `/10`-Deckkraft
+  wirkt nicht (für den Chip jetzt `bg-[#f6600024]`; generell in der Roadmap).
+  `tailwind.config.ts` hat gemischte Zeilenenden, Änderungen per Skript.
+- Nicht geprüft: echtes Gerät (Startbildschirm unter iOS/Android, Notch,
+  Gefühl der Tap-Flächen). Steht in TODO-Jason.md.
+- Als Nächstes: nichts Pflicht. Mögliche spätere Läufe: Farb-Variablen auf
+  `<alpha-value>` umstellen (Roadmap), Storybook-Stories.
