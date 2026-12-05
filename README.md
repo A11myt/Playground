@@ -23,6 +23,7 @@ Abstände für Notch und Home-Leiste. Kein Service Worker, also kein Offline-Mod
 | 6 | Pizza Calc | Vergleicht zwei Pizzen nach Preis pro cm² |
 | 7 | Scroll Animation | CSS `animation-timeline: view()` zum Einblenden beim Scrollen |
 | 8 | Colors | Komplette Palette aus `tailwind.config.ts`, Klick kopiert die Klasse |
+| 9 | Weather | Aktuelles Wetter und 7 Tage Vorhersage (Open-Meteo, ohne API-Key), Ortssuche oder eigener Standort, merkt sich den letzten Ort |
 
 ## Stack
 
@@ -67,11 +68,21 @@ Speichern der Prio List und den Text Cutter ab. Einmalig nötig:
 ```
 src/app/          Layout, Seite, Navbar, Modal-Rahmen
 src/components/   atomics / molecules (Tools und UI-Bausteine)
-src/tools/        größere Tools (PizzaCalc)
+src/tools/        größere Tools (PizzaCalc, WeatherApp)
 src/lib/          reine Logik ohne React, mit Tests in src/lib/__tests__
 e2e/              Playwright-Tests (Desktop + Handy)
 scripts/          Hilfsskripte (Screenshots, App-Icons)
 ```
+
+Farben: Die Variablen in `src/styles/globals.css` enthalten RGB-Kanäle
+(`--snow-50: 236 239 244;`, Hex als Kommentar), `tailwind.config.ts` macht
+daraus `rgb(var(--snow-50) / <alpha-value>)`. Dadurch funktionieren
+Deckkraft-Klassen wie `bg-snow-50/90`. Außerhalb von Tailwind:
+`rgb(var(--snow-50))`. Neue Farbe: Variable als Kanäle anlegen, mit
+`channel("--name")` in die Config eintragen; `colors.test.ts` prüft beides.
+
+Weather: Netzwerk-Tests mocken Open-Meteo mit den JSON-Dateien in
+`e2e/fixtures/`, `npm run shots` ebenso.
 
 App-Icons: Quelle ist `scripts/icon.svg` (auch als Favicon `src/app/icon.svg`).
 Nach Änderungen `npm run icons` ausführen, das rendert die PNGs

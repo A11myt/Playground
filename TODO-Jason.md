@@ -16,6 +16,15 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       ausgeschlossen, daher kann Claude sie nicht im PR pflegen. Vorschlag:
       `npm run lint && npm run typecheck && npm test && npm run tailwind && npm run build && npm run e2e`
       (wie im README unter „Prüfen“). Oder: `CLAUDE.md` doch einchecken?
+- [ ] **Weather (Tool 9) kurz ausprobieren:** echte Ortssuche und 📍-Standort
+      (braucht HTTPS oder localhost, über `cbox app-start` im Heimnetz per HTTP
+      fragt das Handy evtl. gar nicht nach dem Standort). Die Tests laufen nur
+      gegen gemockte Daten. Open-Meteo ist für nicht-kommerzielle Nutzung frei;
+      falls der Playground öffentlich wird: Quellenangabe „Weather data by
+      Open-Meteo.com“ (CC BY 4.0) einbauen, ist eine rechtliche Frage für dich.
+- [ ] **Leicht durchscheinende Navbar/Seitenleiste:** Durch den Alpha-Fix
+      wirken `bg-snow-50/80` & Co. jetzt wie im Code geschrieben. Gefällt es,
+      oder lieber wieder deckend (dann die `/80`, `/90`, `/60` entfernen)?
 - [ ] **Am Handy ausprobieren** (Urlaubs-PR „Playground am Handy“):
       Wischen hoch/runter/links/rechts, lange Listen (Colors, Prio List)
       erst scrollen, dann blättern, Pull-to-Refresh sollte nicht mehr

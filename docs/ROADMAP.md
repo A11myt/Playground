@@ -11,14 +11,14 @@ beschlossen.
 - **Mobile und Dark Mode nach System:** im Urlaubs-PR „Playground am Handy“
   (Wischen, Vor/Zurück, touch-taugliche Tools, Startbildschirm,
   `prefers-color-scheme`). Offen: Test auf echten Geräten.
-- **Farb-Variablen mit Alpha-Kanal** (`rgb(var(--x) / <alpha-value>)`), damit
-  `bg-snow-50/90` & Co. wirken; derzeit ignoriert Tailwind die Deckkraft bei
-  den `var(--…)`-Farben.
+- **Zifferntaste für Tool 10+:** Mit Weather sind es 9 Tools, die Tasten 1–9
+  sind voll. Für ein zehntes Tool braucht es eine Idee (z. B. `0` = 10 oder
+  zweistellige Eingabe).
 
 ## Bald
 
-- **Weather App** (`src/tools/WeatherApp.tsx` ist leer): z. B. Open-Meteo,
-  braucht keinen API-Key.
+- **Weather ausbauen:** stündlicher Verlauf für heute, mehrere gemerkte Orte,
+  Einheit °F umschaltbar.
 - **Storybook-Stories** für die Bausteine (Storybook 7 ist eingerichtet,
   aber es gibt keine einzige Story).
 - **Prio List**: Aufgaben umbenennen, erledigte gesammelt löschen.
@@ -33,6 +33,14 @@ beschlossen.
 - Tool-Datum (`modalDate`) als echtes ISO-Datum speichern statt drei Strings.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
+
+## Erledigt (2026-12-05)
+
+- Farben mit Alpha-Kanal: `bg-snow-50/90`, `bg-night-300/80` usw. wirken jetzt
+  (Navbar, Modal, Seitenleiste sind dadurch leicht durchscheinend, wie im
+  Code ursprünglich gemeint). Nord-Frost-Farben `frost-*` waren nicht
+  definiert und sind ergänzt, `aurora-500` ist in der Palette.
+- Weather App (Tool 9) mit Open-Meteo.
 
 ## Erledigt (2026-12-04)
 
