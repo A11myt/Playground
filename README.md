@@ -1,7 +1,8 @@
 # Playground
 
 Persönlicher Frontend-Spielplatz: kleine Tools und UI-Experimente in einer
-Next.js-App, die man per Seitenleiste, Mausrad oder Zifferntasten (1–9)
+Next.js-App, die man per Seitenleiste, Mausrad, Zifferntasten (1–9) oder
+am Handy per Wischen (hoch/links = weiter, runter/rechts = zurück)
 durchblättert. Mit Dark Mode (Nord-Farben) und eigener Farbpalette.
 Jedes Tool ist direkt verlinkbar, z. B. `/#calculator` oder `/#5`.
 

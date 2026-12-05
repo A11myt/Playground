@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import Modal from "@/app/Modal";
 import Overview from "@/components/molecules/Overview";
+import { detectSwipe, scrolledDuring, type ScrollSnapshot } from "@/lib/swipe";
 
 export interface IToolPage {
   number: number;
@@ -22,6 +23,33 @@ export function canScrollInside(target: HTMLElement | null, boundary: HTMLElemen
     if (deltaY < 0 && el.scrollTop > 0) return true;
   }
   return false;
+}
+
+/** Scrollable elements from target up to boundary (exclusive). */
+function scrollAncestors(target: HTMLElement | null, boundary: HTMLElement): HTMLElement[] {
+  const result: HTMLElement[] = [];
+  for (let el = target; el && el !== boundary; el = el.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(el);
+    const scrollY = (overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight;
+    const scrollX = (overflowX === "auto" || overflowX === "scroll") && el.scrollWidth > el.clientWidth;
+    if (scrollY || scrollX) result.push(el);
+  }
+  return result;
+}
+
+const snapshot = (els: HTMLElement[]): ScrollSnapshot => els.map((el) => [el.scrollTop, el.scrollLeft] as const);
+
+/** Swipes that start in form fields (text selection, sliders) or opt-out areas never flip pages. */
+function isSwipeExempt(target: HTMLElement | null): boolean {
+  return !!target?.closest("input, textarea, select, [contenteditable=true], [data-no-swipe]");
+}
+
+interface TouchStart {
+  x: number;
+  y: number;
+  time: number;
+  scrollers: HTMLElement[];
+  before: ScrollSnapshot;
 }
 
 export default function ToolPager({
@@ -62,6 +90,42 @@ export default function ToolPager({
     else if (e.deltaY < -20) goTo(current - 1);
   };
 
+  // Touch: swipe up/left = next tool, down/right = previous. A gesture that
+  // scrolled something inside the tool (long list, Colors, Scroll Animation)
+  // only scrolls; the page flips on the next swipe once the area is at its end.
+  const touchStart = useRef<TouchStart | null>(null);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const target = e.target as HTMLElement;
+    if (e.touches.length !== 1 || isSwipeExempt(target)) {
+      touchStart.current = null;
+      return;
+    }
+    const touch = e.touches[0];
+    const scrollers = scrollAncestors(target, e.currentTarget as HTMLElement);
+    touchStart.current = { x: touch.clientX, y: touch.clientY, time: e.timeStamp, scrollers, before: snapshot(scrollers) };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || e.touches.length > 0 || isAnimating.current) return;
+    if (scrolledDuring(start.before, snapshot(start.scrollers))) return;
+
+    const touch = e.changedTouches[0];
+    const swipe = detectSwipe({ dx: touch.clientX - start.x, dy: touch.clientY - start.y, dt: e.timeStamp - start.time });
+    if (!swipe) return;
+    // Nothing scrolled, but an inner area could still scroll that way (e.g.
+    // the browser did not get to it): let the user scroll it first.
+    if (swipe.axis === "y" && canScrollInside(e.target as HTMLElement, e.currentTarget as HTMLElement, swipe.step)) return;
+    goTo(current + swipe.step);
+  };
+
+  // A second finger (pinch zoom) cancels the swipe.
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length > 1) touchStart.current = null;
+  };
+
   // Number-key shortcuts (1-9) jump straight to a page, matching the
   // numbers shown in the sidebar and the overview page. Ignored while the
   // user is typing into a tool's own input/textarea/select.
@@ -83,7 +147,14 @@ export default function ToolPager({
   }, [tools.length, goTo]);
 
   return (
-    <div onWheel={handleWheel} className="relative w-full h-full overflow-hidden">
+    <div
+      onWheel={handleWheel}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => (touchStart.current = null)}
+      className="relative w-full h-full overflow-hidden"
+    >
       {tools.map((tool) => (
         <div
           key={tool.number}

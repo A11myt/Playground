@@ -23,7 +23,7 @@ oft außerhalb des Bildes. Die Roadmap führt „Mobile“ schon unter „Jetzt�
       `h-screen`, Viewport/`theme-color`, aktiver Chip scrollt in Sicht,
       Fußleisten-Hinweis passend zum Gerät, `tsc --noEmit` grün und als
       `npm run typecheck` im Verify.
-- [ ] **M2 Wischgesten.** Reine Logik `src/lib/swipe.ts` (Schwelle,
+- [x] **M2 Wischgesten.** Reine Logik `src/lib/swipe.ts` (Schwelle,
       Richtung, Achse, innere Scrollbereiche) mit Vitest, im ToolPager per
       Touch-Events, e2e-Test mit echten Touch-Events.
 - [ ] **M3 Vor/Zurück-Knöpfe und Pfeiltasten.** Sichtbare Knöpfe in der
@@ -65,7 +65,7 @@ oft außerhalb des Bildes. Die Roadmap führt „Mobile“ schon unter „Jetzt�
 
 ## Stand
 
-**Lauf 1 (2026-12-05):** Plan geschrieben, M1 erledigt.
+**Lauf 1 (2026-12-05):** Plan geschrieben, M1 und M2 erledigt.
 
 - M1: Playwright läuft in zwei Projekten (`desktop`, `mobile` = Pixel 7 mit
   Touch), Handy-Prüfungen in `e2e/mobile.spec.ts`. Layout nutzt `100dvh`,
@@ -81,3 +81,13 @@ oft außerhalb des Bildes. Die Roadmap führt „Mobile“ schon unter „Jetzt�
 - Gefunden für M4: Im Dark Mode ist der aktive Chip hell hinterlegt
   (`bg-futureOrange-500/10` greift nicht, weil die Farben CSS-Variablen ohne
   Alpha-Kanal sind).
+- M2: `src/lib/swipe.ts` erkennt Wischgesten (Mindestweg 60 px oder
+  schneller Flick ab 25 px, Achsenverhältnis 1,5, max. 1 s), 11 Vitest-Tests.
+  Der ToolPager blättert per Touch; hat die Geste etwas im Tool gescrollt
+  (lange Liste, Colors), blättert er nicht. Wischen in Eingabefeldern und in
+  Bereichen mit `data-no-swipe` wird ignoriert, zwei Finger (Zoom) brechen
+  ab. `overscroll-behavior: none` auf `html`/`body`, damit Pull-to-Refresh
+  nicht dazwischenfunkt. e2e-Tests wischen mit echten CDP-Touch-Events.
+- Nicht geprüft: echtes iOS-Safari/Android-Gerät (Gefühl der Schwellen,
+  Gummiband). Steht in TODO-Jason.md.
+- Als Nächstes: M3 (Vor/Zurück-Knöpfe, Pfeiltasten, ARIA-Ansage).

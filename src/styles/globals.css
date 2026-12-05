@@ -244,6 +244,13 @@
 
 html {
   scroll-behavior: smooth;
+  /* Vertical swipes flip tool pages; keep Chrome's pull-to-refresh and the
+     iOS rubber band from hijacking them. */
+  overscroll-behavior: none;
+}
+
+body {
+  overscroll-behavior: none;
 }
 
 body {
