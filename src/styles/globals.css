@@ -167,82 +167,90 @@
 }
 
 :root {
-  /* new colors */
-  --light-50: #fefefe;
-  --light-100: #f8f8f8;
-  --light-200: #e5e3e0;
-  --light-300: #c6c4c0;
-  --light-400: #a7a6a4;
-  --light-500: #888888;
-  --light-600: #6a6a6a;
-  --light-700: #4d4d4d;
-  --light-800: #383737;
-  --light-900: #212121;
-  --light-950: #090808;
+  /* Colors are bare RGB channels ("R G B", hex in the comment) so Tailwind's
+     opacity modifier works, see `channel()` in tailwind.config.ts. Outside of
+     Tailwind use them as rgb(var(--snow-50)). */
+  --light-50: 254 254 254; /* #fefefe */
+  --light-100: 248 248 248; /* #f8f8f8 */
+  --light-200: 229 227 224; /* #e5e3e0 */
+  --light-300: 198 196 192; /* #c6c4c0 */
+  --light-400: 167 166 164; /* #a7a6a4 */
+  --light-500: 136 136 136; /* #888888 */
+  --light-600: 106 106 106; /* #6a6a6a */
+  --light-700: 77 77 77; /* #4d4d4d */
+  --light-800: 56 55 55; /* #383737 */
+  --light-900: 33 33 33; /* #212121 */
+  --light-950: 9 8 8; /* #090808 */
 
-  --primary-50: #fff5ef;
-  --primary-100: #fde4cf;
-  --primary-200: #fdd2a8;
-  --primary-300: #fcc08d;
-  --primary-400: #f8ad74;
-  --primary-500: #f49b5c;
-  --primary-600: #ee8844;
-  --primary-700: #e7752c;
-  --primary-800: #e0610e;
+  --primary-50: 255 245 239; /* #fff5ef */
+  --primary-100: 253 228 207; /* #fde4cf */
+  --primary-200: 253 210 168; /* #fdd2a8 */
+  --primary-300: 252 192 141; /* #fcc08d */
+  --primary-400: 248 173 116; /* #f8ad74 */
+  --primary-500: 244 155 92; /* #f49b5c */
+  --primary-600: 238 136 68; /* #ee8844 */
+  --primary-700: 231 117 44; /* #e7752c */
+  --primary-800: 224 97 14; /* #e0610e */
 
-  --orange-50: #ffb666;
-  --orange-100: #ff9243;
-  --orange-200: #f37222;
-  --orange-300: #d95b0b;
-  --orange-400: #be4500;
-  --orange-500: #a42e00;
-  --orange-600: #8b1200;
-  --orange-700: #6c0100;
-  --orange-800: #4b0000;
+  --orange-50: 255 182 102; /* #ffb666 */
+  --orange-100: 255 146 67; /* #ff9243 */
+  --orange-200: 243 114 34; /* #f37222 */
+  --orange-300: 217 91 11; /* #d95b0b */
+  --orange-400: 190 69 0; /* #be4500 */
+  --orange-500: 164 46 0; /* #a42e00 */
+  --orange-600: 139 18 0; /* #8b1200 */
+  --orange-700: 108 1 0; /* #6c0100 */
+  --orange-800: 75 0 0; /* #4b0000 */
 
-  --blue-50: #a4dded;
-  --blue-100: #8cccf2;
-  --blue-200: #7abaee;
-  --blue-300: #6ba9e8;
-  --blue-400: #5d97e0;
-  --blue-500: #5186d8;
-  --blue-600: #4574d0;
-  --blue-700: #3863c7;
-  --blue-800: #2a52be;
+  --blue-50: 164 221 237; /* #a4dded */
+  --blue-100: 140 204 242; /* #8cccf2 */
+  --blue-200: 122 186 238; /* #7abaee */
+  --blue-300: 107 169 232; /* #6ba9e8 */
+  --blue-400: 93 151 224; /* #5d97e0 */
+  --blue-500: 81 134 216; /* #5186d8 */
+  --blue-600: 69 116 208; /* #4574d0 */
+  --blue-700: 56 99 199; /* #3863c7 */
+  --blue-800: 42 82 190; /* #2a52be */
 
   /* dark-mode neutral surfaces (Nord "Polar Night"), ascending light -> dark
      like every other scale here so night-50 is usable as a border/hover tint
      and night-300 as the base page background */
-  --night-50: #4C566A;
-  --night-100: #434C5E;
-  --night-200: #3B4252;
-  --night-300: #2E3440;
+  --night-50: 76 86 106; /* #4c566a */
+  --night-100: 67 76 94; /* #434c5e */
+  --night-200: 59 66 82; /* #3b4252 */
+  --night-300: 46 52 64; /* #2e3440 */
 
   /* light-mode neutral surfaces (Nord "Snow Storm") */
-  --snow-50: #ECEFF4;
-  --snow-100: #D8DEE9;
-  --snow-200: #C0C8D8;
+  --snow-50: 236 239 244; /* #eceff4 */
+  --snow-100: 216 222 233; /* #d8dee9 */
+  --snow-200: 192 200 216; /* #c0c8d8 */
   /* muted text on night surfaces: night-50 is only ~1.4:1 on the dark
      cards, this one keeps secondary text readable (≥ 4.5:1 on night-200) */
-  --snow-300: #ABB4C5;
+  --snow-300: 171 180 197; /* #abb4c5 */
 
-  --aurora-50:  #b74e58;
-  --aurora-100: #ffa500;
-  --aurora-200: #47c7fc;
-  --aurora-300: #b5d1b8;
-  --aurora-400: #cc4f08;
-  --aurora-500: #af4f9e;
+  /* Nord "Frost" */
+  --frost-50: 143 188 187; /* #8fbcbb */
+  --frost-100: 136 192 208; /* #88c0d0 */
+  --frost-200: 129 161 193; /* #81a1c1 */
+  --frost-300: 94 129 172; /* #5e81ac */
+
+  --aurora-50:  183 78 88; /* #b74e58 */
+  --aurora-100: 255 165 0; /* #ffa500 */
+  --aurora-200: 71 199 252; /* #47c7fc */
+  --aurora-300: 181 209 184; /* #b5d1b8 */
+  --aurora-400: 204 79 8; /* #cc4f08 */
+  --aurora-500: 175 79 158; /* #af4f9e */
 
   /* futur colors */
-  --futureGreen-50: #b8bfb0;
-  --futureGreen-100: #a2a69c;
+  --futureGreen-50: 184 191 176; /* #b8bfb0 */
+  --futureGreen-100: 162 166 156; /* #a2a69c */
 
   /* brand accent, used across the app for CTAs, active states and focus */
-  --futureOrange-50: #fff1e6;
-  --futureOrange-100: #ffd9b8;
-  --futureOrange-500: #f66000;
-  --futureOrange-600: #db5600;
-  --futureOrange-700: #b84700;
+  --futureOrange-50: 255 241 230; /* #fff1e6 */
+  --futureOrange-100: 255 217 184; /* #ffd9b8 */
+  --futureOrange-500: 246 96 0; /* #f66000 */
+  --futureOrange-600: 219 86 0; /* #db5600 */
+  --futureOrange-700: 184 71 0; /* #b84700 */
 }
 
 html {
