@@ -67,3 +67,9 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       wird nur innerhalb der Priorität (Priorität wechselt weiter per Badge).
       Der Rückgängig-Balken bleibt 6 s, ist das zu kurz/lang? Damit ist die
       alte Frage „Soll ‚Erledigte löschen‘ nachfragen?“ hoffentlich erledigt.
+- [ ] **Pizza Calc ausprobieren** (PR „Pizza Calc: Anzahl, Blech, gemerkte
+      Eingaben“): Der Preis gilt pro Stück, die Anzahl multipliziert ihn.
+      Intuitiv, oder lieber Gesamtpreis eingeben? Reicht „Rund/Blech“, oder
+      fehlt etwas (z. B. Rand abziehen, weil der Rand keiner isst)?
+      Beträge stehen mit Punkt (`3.93 €`) wie bisher im Tool; lieber
+      deutsches Komma?

@@ -25,7 +25,7 @@ const modalConfigs = [
   { number: 3, name: "Prio List", Component: PrioList, bgColor: "#f66000", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Mini-Aufgabenliste mit Prioritäten." },
   { number: 4, name: "Radial Menu", Component: Menu, bgColor: "#f66000", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Interaktives Kreis-Kontextmenü." },
   { number: 5, name: "Calculator", Component: Calculator, bgColor: "#ffffff", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Taschenrechner mit Kettenrechnung und Tastatursteuerung." },
-  { number: 6, name: "Pizza Calc", Component: PizzaCalc, bgColor: "#ffffff", modalDate: { year: "2024", month: "May", day: "8th" }, description: "Vergleicht zwei Pizzen nach Preis pro Fläche." },
+  { number: 6, name: "Pizza Calc", Component: PizzaCalc, bgColor: "#ffffff", modalDate: { year: "2024", month: "May", day: "8th" }, description: "Vergleicht zwei Angebote nach Preis pro Fläche, auch mehrere Pizzen oder Blech." },
   { number: 7, name: "Scroll Animation", Component: ScrollAnimation, bgColor: "#ffffff", modalDate: { year: "2024", month: "June", day: "20th" }, description: "Fade-in-Effekte beim Scrollen." },
   { number: 8, name: "Colors", Component: Colors, bgColor: "#ffffff", modalDate: { year: "2024", month: "June", day: "21st" }, description: "Die komplette Farbpalette, Klick kopiert die Klasse." },
   { number: 9, name: "Weather", Component: WeatherApp, bgColor: "#ffffff", modalDate: { year: "2026", month: "December", day: "5th" }, description: "Aktuelles Wetter und 7-Tage-Vorhersage für einen Ort." },
