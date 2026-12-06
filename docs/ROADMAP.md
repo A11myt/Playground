@@ -19,7 +19,7 @@ beschlossen.
 
 ## Bald
 
-- **Weather ausbauen:** mehrere gemerkte Orte, Wind in mph passend zu °F,
+- **Weather ausbauen:** Wind in mph passend zu °F (wartet auf Jasons Antwort),
   Regenradar/Warnungen (Open-Meteo hat keine Warnungen, bräuchte DWD-API).
 - **Storybook-Stories** für die Bausteine (Storybook 7 ist eingerichtet,
   aber es gibt keine einzige Story).
@@ -33,10 +33,15 @@ beschlossen.
 - Ungenutzt: `PageContainer.tsx`, `utils/ScrollHandler.tsx`, `IPage`/`ICallback`
   in `Interfaces.tsx`, `next-auth`, `jsonwebtoken`, `graphql-request`,
   `next-themes`. Entfernen, sobald klar ist, dass nichts davon geplant ist.
-- `package.json` heißt noch `"buisness"`.
 - Tool-Datum (`modalDate`) als echtes ISO-Datum speichern statt drei Strings.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
+
+## Erledigt (2026-12-06, zweiter Lauf)
+
+- Weather: gemerkte Orte. ☆/★ im Wetterbericht, bis zu 8 Orte als Chips
+  unter der Suche (ältester fliegt raus), aktiver Ort hervorgehoben.
+- `package.json` heißt jetzt `playground` statt `buisness`.
 
 ## Erledigt (2026-12-06)
 

@@ -11,6 +11,11 @@ import {
   parseStoredUnit,
   parsePlaces,
   parseStoredPlace,
+  isFavorite,
+  MAX_FAVORITES,
+  parseStoredFavorites,
+  samePlace,
+  toggleFavorite,
 } from "../weather";
 
 const forecastJson = {
@@ -169,5 +174,37 @@ describe("temperature units", () => {
     expect(parseStoredUnit("C")).toBe("C");
     expect(parseStoredUnit(null)).toBe("C");
     expect(parseStoredUnit("kelvin")).toBe("C");
+  });
+});
+
+describe("favorites", () => {
+  const munich = { name: "München", detail: "Bayern", latitude: 48.137, longitude: 11.575 };
+  const berlin = { name: "Berlin", detail: "", latitude: 52.52, longitude: 13.405 };
+
+  it("samePlace tolerates small coordinate differences", () => {
+    expect(samePlace(munich, { latitude: 48.1371, longitude: 11.5749 })).toBe(true);
+    expect(samePlace(munich, berlin)).toBe(false);
+  });
+  it("toggleFavorite adds at the end and removes again", () => {
+    const one = toggleFavorite([], munich);
+    expect(one).toEqual([munich]);
+    const two = toggleFavorite(one, berlin);
+    expect(two.map((p) => p.name)).toEqual(["München", "Berlin"]);
+    expect(isFavorite(two, { ...munich, name: "Mein Standort", latitude: 48.1372 })).toBe(true);
+    expect(toggleFavorite(two, { ...munich, latitude: 48.1368 })).toEqual([berlin]);
+  });
+  it("a full list drops the oldest entry", () => {
+    const full = Array.from({ length: MAX_FAVORITES }, (_, i) => ({ name: `P${i}`, detail: "", latitude: i, longitude: i }));
+    const next = toggleFavorite(full, berlin);
+    expect(next).toHaveLength(MAX_FAVORITES);
+    expect(next[0].name).toBe("P1");
+    expect(next.at(-1)).toEqual(berlin);
+  });
+  it("parseStoredFavorites skips broken entries and duplicates", () => {
+    expect(parseStoredFavorites(null)).toEqual([]);
+    expect(parseStoredFavorites("kaputt")).toEqual([]);
+    expect(parseStoredFavorites('{"name":"x"}')).toEqual([]);
+    const raw = JSON.stringify([munich, null, { name: "ohne Koordinaten" }, { ...munich, name: "Doppelt" }, { name: "Berlin", latitude: 52.52, longitude: 13.405 }]);
+    expect(parseStoredFavorites(raw)).toEqual([munich, berlin]);
   });
 });

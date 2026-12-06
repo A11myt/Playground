@@ -84,3 +84,41 @@ test("°C/°F toggle converts everything without refetching and is remembered", 
   await again.getByRole("button", { name: "In Celsius anzeigen" }).click();
   await expect(again).toContainText("5 °C");
 });
+
+test("saved places: ☆ remembers a place, the chip switches back to it, ★ removes it", async ({ page }) => {
+  const calls = await mockOpenMeteo(page);
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return; // only on the first load, reloads keep what the test did
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem(
+      "weather.place",
+      JSON.stringify({ name: "Freiburg im Breisgau", detail: "", latitude: 47.9959, longitude: 7.85222 })
+    );
+    localStorage.setItem(
+      "weather.favorites",
+      JSON.stringify([{ name: "Berlin", detail: "Deutschland", latitude: 52.52437, longitude: 13.41053 }])
+    );
+  });
+  await page.goto("/#weather");
+  const tool = activePage(page);
+  const chips = tool.getByRole("list", { name: "Gemerkte Orte" }).getByRole("button");
+  await expect(chips).toHaveText(["Berlin"]);
+
+  const report = tool.getByRole("region", { name: "Wetter für Freiburg im Breisgau" });
+  await report.getByRole("button", { name: "Freiburg im Breisgau merken" }).click();
+  await expect(chips).toHaveText(["Berlin", "Freiburg im Breisgau"]);
+  await expect(chips.nth(1)).toHaveAttribute("aria-current", "true");
+
+  await chips.first().click();
+  await expect(tool.getByRole("region", { name: "Wetter für Berlin" })).toBeVisible();
+  expect(new URL(calls.at(-1)!).searchParams.get("latitude")).toBe("52.5244");
+  await expect(chips.first()).toHaveAttribute("aria-current", "true");
+
+  await page.reload();
+  const again = activePage(page);
+  const berlin = again.getByRole("region", { name: "Wetter für Berlin" });
+  await expect(berlin).toBeVisible();
+  await berlin.getByRole("button", { name: "Berlin nicht mehr merken" }).click();
+  await expect(again.getByRole("list", { name: "Gemerkte Orte" }).getByRole("button")).toHaveText(["Freiburg im Breisgau"]);
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("weather.favorites")))!)).toHaveLength(1);
+});

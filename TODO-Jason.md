@@ -56,3 +56,8 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       und Tastatur“): Leertaste/`R`/`+`/`L` am Desktop. Bleibt
       „⏰ Zeit abgelaufen!“ im Tab-Titel bis zum nächsten Klick im Timer
       zu lange stehen, oder genau richtig als Erinnerung?
+- [ ] **Gemerkte Orte im Wetter ausprobieren** (PR „Weather: gemerkte
+      Orte“): ☆ im Wetterbericht tippen, dann über die Chips wechseln.
+      Reichen 8 Orte? Soll die Liste umsortierbar sein, oder reicht
+      „in der Reihenfolge des Merkens“? „Mein Standort“ lässt sich auch
+      merken, dann aber mit den Koordinaten von damals, nicht live.

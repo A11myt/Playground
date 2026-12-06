@@ -1042,6 +1042,10 @@ h4 {
   min-height: 32px !important;
 }
 
+.min-h-\[36px\] {
+  min-height: 36px !important;
+}
+
 .min-h-\[40px\] {
   min-height: 40px !important;
 }
