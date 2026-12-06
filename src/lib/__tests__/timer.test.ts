@@ -20,6 +20,8 @@ import {
   startStopwatch,
   stopStopwatch,
   stopwatchElapsed,
+  timerKeyAction,
+  timerTitle,
 } from "../timer";
 
 const MIN = 60_000;
@@ -147,5 +149,61 @@ describe("parseTimerState", () => {
     expect(partial.mode).toBe("countdown");
     expect(partial.countdown).toEqual(initialTimerState.countdown);
     expect(partial.stopwatch.laps).toEqual([1, 3]);
+  });
+});
+
+describe("timerTitle", () => {
+  const base = initialTimerState;
+
+  it("is null while nothing runs", () => {
+    expect(timerTitle(base, 0, false)).toBeNull();
+  });
+
+  it("shows the countdown, rounded up", () => {
+    const state = { ...base, countdown: startCountdown(setCountdown(5 * 60_000), 0) };
+    expect(timerTitle(state, 500, false)).toBe("⏳ 5:00");
+    expect(timerTitle(state, 60_000, false)).toBe("⏳ 4:00");
+  });
+
+  it("shows the stopwatch, rounded down", () => {
+    const state = { ...base, stopwatch: startStopwatch(resetStopwatch(), 0) };
+    expect(timerTitle(state, 83_900, false)).toBe("⏱ 1:23");
+  });
+
+  it("prefers the countdown when both run", () => {
+    const state = {
+      ...base,
+      countdown: startCountdown(setCountdown(60_000), 0),
+      stopwatch: startStopwatch(resetStopwatch(), 0),
+    };
+    expect(timerTitle(state, 10_000, false)).toBe("⏳ 0:50");
+  });
+
+  it("says when the alarm rang, but not for a countdown that only ran out while closed", () => {
+    const done = { ...base, countdown: pauseCountdown(startCountdown(setCountdown(1000), 0), 2000) };
+    expect(timerTitle(done, 2000, true)).toBe("⏰ Zeit abgelaufen!");
+    expect(timerTitle(done, 2000, false)).toBeNull();
+  });
+});
+
+describe("timerKeyAction", () => {
+  it("maps space and R in both modes", () => {
+    for (const mode of ["countdown", "stopwatch"] as const) {
+      expect(timerKeyAction(" ", mode)).toBe("toggle");
+      expect(timerKeyAction("r", mode)).toBe("reset");
+      expect(timerKeyAction("R", mode)).toBe("reset");
+    }
+  });
+
+  it("only offers lap for the stopwatch and +1 min for the countdown", () => {
+    expect(timerKeyAction("l", "stopwatch")).toBe("lap");
+    expect(timerKeyAction("l", "countdown")).toBeNull();
+    expect(timerKeyAction("+", "countdown")).toBe("addMinute");
+    expect(timerKeyAction("+", "stopwatch")).toBeNull();
+  });
+
+  it("ignores other keys (digits stay tool shortcuts)", () => {
+    expect(timerKeyAction("5", "countdown")).toBeNull();
+    expect(timerKeyAction("Enter", "stopwatch")).toBeNull();
   });
 });

@@ -71,3 +71,46 @@ test("stopwatch counts, records laps and resets", async ({ page }) => {
   await expect(timer.getByRole("list", { name: "Runden" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("keyboard controls the timer and the tab title shows the time", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "keyboard");
+  const errors = collectErrors(page);
+  await page.goto("/#timer");
+  const timer = activePage(page);
+  const display = timer.getByLabel("Verbleibende Zeit");
+  const baseTitle = await page.title();
+  await expect(display).toHaveText("5:00");
+
+  // Space starts, the title follows the countdown, "+" adds a minute.
+  await page.keyboard.press(" ");
+  await expect(timer.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect(page).toHaveTitle(/^⏳ (5:00|4:5\d) · /);
+  await page.keyboard.press("+");
+  await expect(display).toHaveText(/^(6:00|5:5\d)$/);
+
+  // Space pauses, the title is back to normal, R resets.
+  await page.keyboard.press(" ");
+  await expect(timer.getByRole("button", { name: "Start" })).toBeVisible();
+  await expect(page).toHaveTitle(baseTitle);
+  await page.keyboard.press("r");
+  await expect(display).toHaveText("5:00");
+
+  // Stopwatch: Space starts, L records a lap, Space stops, R resets.
+  await timer.getByRole("tab", { name: "Stoppuhr" }).click();
+  // The clicked tab has focus, Space would press it: move focus away.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press(" ");
+  await expect(page).toHaveTitle(/^⏱ \d+:\d\d · /);
+  await page.keyboard.press("l");
+  await expect(timer.getByRole("list", { name: "Runden" }).getByRole("listitem")).toHaveCount(1);
+  await page.keyboard.press(" ");
+  await expect(page).toHaveTitle(baseTitle);
+  await page.keyboard.press("r");
+  await expect(timer.getByLabel("Gemessene Zeit")).toHaveText("0:00.00");
+
+  // On another tool the keys do nothing to the timer.
+  await page.keyboard.press("5");
+  await page.keyboard.press(" ");
+  await expect(page).toHaveTitle(baseTitle);
+  expect(errors).toEqual([]);
+});

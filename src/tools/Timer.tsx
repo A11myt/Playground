@@ -21,6 +21,8 @@ import {
   startStopwatch,
   stopStopwatch,
   stopwatchElapsed,
+  timerKeyAction,
+  timerTitle,
   type TimerMode,
   type TimerState,
 } from "@/lib/timer";
@@ -80,6 +82,7 @@ export default function Timer() {
   const [inputError, setInputError] = useState(false);
   const [rang, setRang] = useState(false);
   const { unlock, ring } = useAlarm();
+  const rootRef = useRef<HTMLDivElement>(null);
 
   // Stored state is read after mount (the page is pre-rendered). A countdown
   // that ran out while the page was closed shows as done, without a beep.
@@ -164,10 +167,62 @@ export default function Timer() {
     }
   };
 
+  const addMinute = () => update((s, t) => ({ ...s, countdown: addToCountdown(s.countdown, MINUTE, t) }));
+
+  const reset = () => {
+    setRang(false);
+    update((s) => ({ ...s, countdown: resetCountdown(s.countdown) }));
+  };
+
   // --- Stopwatch ---
   const elapsed = stopwatchElapsed(stopwatch, now);
   const stopwatchRunning = isStopwatchRunning(stopwatch);
   const splits = lapSplits(stopwatch.laps);
+
+  const toggleStopwatch = () =>
+    update((s, t) => ({ ...s, stopwatch: isStopwatchRunning(s.stopwatch) ? stopStopwatch(s.stopwatch, t) : startStopwatch(s.stopwatch, t) }));
+  const lap = () => update((s, t) => ({ ...s, stopwatch: lapStopwatch(s.stopwatch, t) }));
+  const resetWatch = () => update((s) => ({ ...s, stopwatch: resetStopwatch() }));
+
+  // Remaining/elapsed time in the tab title, so it shows from other tabs.
+  // The original title comes back once nothing runs (or on unmount).
+  const title = loaded ? timerTitle(state, now, rang) : null;
+  const baseTitle = useRef<string | null>(null);
+  useEffect(() => {
+    baseTitle.current ??= document.title;
+    document.title = title ? `${title} · ${baseTitle.current}` : baseTitle.current;
+  }, [title]);
+  useEffect(() => () => {
+    if (baseTitle.current !== null) document.title = baseTitle.current;
+  }, []);
+
+  // Keyboard shortcuts, only while the Timer is the visible page (all tools
+  // stay mounted) and not while typing or with a focused button/link (Space
+  // would press it a second time).
+  const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyHandler.current = (e: KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (!rootRef.current?.closest('[aria-hidden="false"]')) return;
+    const target = e.target as HTMLElement | null;
+    if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target.tagName))) return;
+    const action = timerKeyAction(e.key, state.mode);
+    if (!action) return;
+    e.preventDefault();
+    if (state.mode === "countdown") {
+      if (action === "toggle") toggleCountdown();
+      else if (action === "reset") reset();
+      else if (action === "addMinute") addMinute();
+    } else {
+      if (action === "toggle") toggleStopwatch();
+      else if (action === "lap") lap();
+      else if (action === "reset" && !stopwatchRunning) resetWatch();
+    }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => keyHandler.current(e);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const tab = (mode: TimerMode, label: string) => (
     <button
@@ -185,7 +240,7 @@ export default function Timer() {
   );
 
   return (
-    <div className="flex h-full w-full flex-col items-center gap-4 overflow-y-auto">
+    <div ref={rootRef} className="flex h-full w-full flex-col items-center gap-4 overflow-y-auto">
       <div role="tablist" aria-label="Timer-Modus" className="flex w-full max-w-sm gap-1 rounded-lg bg-light-100 p-1 dark:bg-night-200">
         {tab("countdown", "Countdown")}
         {tab("stopwatch", "Stoppuhr")}
@@ -209,17 +264,14 @@ export default function Timer() {
             </button>
             <button
               type="button"
-              onClick={() => update((s, t) => ({ ...s, countdown: addToCountdown(s.countdown, MINUTE, t) }))}
+              onClick={addMinute}
               className={secondaryButton}
             >
               +1 min
             </button>
             <button
               type="button"
-              onClick={() => {
-                setRang(false);
-                update((s) => ({ ...s, countdown: resetCountdown(s.countdown) }));
-              }}
+              onClick={reset}
               className={secondaryButton}
             >
               Zurücksetzen
@@ -274,20 +326,20 @@ export default function Timer() {
           <div className="flex w-full gap-2">
             <button
               type="button"
-              onClick={() => update((s, t) => ({ ...s, stopwatch: stopwatchRunning ? stopStopwatch(s.stopwatch, t) : startStopwatch(s.stopwatch, t) }))}
+              onClick={toggleStopwatch}
               className={`${primaryButton} flex-1`}
             >
               {stopwatchRunning ? "Stopp" : elapsed > 0 ? "Weiter" : "Start"}
             </button>
             {stopwatchRunning ? (
-              <button type="button" onClick={() => update((s, t) => ({ ...s, stopwatch: lapStopwatch(s.stopwatch, t) }))} className={`${secondaryButton} flex-1`}>
+              <button type="button" onClick={lap} className={`${secondaryButton} flex-1`}>
                 Runde
               </button>
             ) : (
               <button
                 type="button"
                 disabled={elapsed === 0}
-                onClick={() => update((s) => ({ ...s, stopwatch: resetStopwatch() }))}
+                onClick={resetWatch}
                 className={`${secondaryButton} flex-1`}
               >
                 Zurücksetzen
@@ -310,6 +362,10 @@ export default function Timer() {
           )}
         </section>
       )}
+      <p className="text-xs text-light-500 touch:hidden dark:text-snow-300">
+        Tastatur: <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen ·{" "}
+        {state.mode === "countdown" ? <><kbd>+</kbd> 1 min</> : <><kbd>L</kbd> Runde</>}
+      </p>
     </div>
   );
 }

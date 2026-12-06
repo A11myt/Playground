@@ -195,3 +195,34 @@ export function parseTimerState(raw: string | null): TimerState {
     stopwatch: parseStopwatch(v.stopwatch) ?? initialTimerState.stopwatch,
   };
 }
+
+// --- Tab title and keyboard ---------------------------------------------------
+
+/**
+ * Short status for the browser tab title, so a running clock can be seen
+ * from another tab: "⏰ Zeit abgelaufen!" after the alarm rang, "⏳ 4:05"
+ * while the countdown runs, "⏱ 1:23" while the stopwatch runs (the
+ * countdown wins if both run). Null when nothing runs.
+ */
+export function timerTitle(state: TimerState, now: number, rang: boolean): string | null {
+  const { countdown, stopwatch } = state;
+  if (rang && !isCountdownRunning(countdown) && isCountdownDone(countdown, now)) return "⏰ Zeit abgelaufen!";
+  if (isCountdownRunning(countdown)) return `⏳ ${formatDuration(countdownRemaining(countdown, now), "up")}`;
+  if (isStopwatchRunning(stopwatch)) return `⏱ ${formatDuration(stopwatchElapsed(stopwatch, now))}`;
+  return null;
+}
+
+export type TimerKeyAction = "toggle" | "reset" | "lap" | "addMinute";
+
+/**
+ * Keyboard shortcuts while the Timer is shown: Space = start/pause,
+ * R = reset, L = lap (stopwatch), + = one more minute (countdown).
+ * Keys that don't apply to the current mode return null.
+ */
+export function timerKeyAction(key: string, mode: TimerMode): TimerKeyAction | null {
+  if (key === " " || key === "Spacebar") return "toggle";
+  if (key === "r" || key === "R") return "reset";
+  if (mode === "stopwatch" && (key === "l" || key === "L")) return "lap";
+  if (mode === "countdown" && key === "+") return "addMinute";
+  return null;
+}

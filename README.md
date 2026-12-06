@@ -24,7 +24,7 @@ Abstände für Notch und Home-Leiste. Kein Service Worker, also kein Offline-Mod
 | 7 | Scroll Animation | CSS `animation-timeline: view()` zum Einblenden beim Scrollen |
 | 8 | Colors | Komplette Palette aus `tailwind.config.ts`, Klick kopiert die Klasse |
 | 9 | Weather | Aktuelles Wetter, die nächsten 24 Stunden (seitlich scrollbar) und 7 Tage Vorhersage (Open-Meteo, ohne API-Key), Ortssuche oder eigener Standort, °C/°F umschaltbar; merkt sich Ort und Einheit |
-| 10 | Timer | Countdown mit Schnellwahl (1–25 min), eigener Dauer (`7`, `1,5`, `2:30`, `1:00:00`), „+1 min“ und Alarm (Piepton + Vibration); Stoppuhr mit Runden. Läuft über Zeitstempel weiter, auch bei gesperrtem Handy oder nach Neuladen |
+| 10 | Timer | Countdown mit Schnellwahl (1–25 min), eigener Dauer (`7`, `1,5`, `2:30`, `1:00:00`), „+1 min“ und Alarm (Piepton + Vibration); Stoppuhr mit Runden. Läuft über Zeitstempel weiter, auch bei gesperrtem Handy oder nach Neuladen. Restzeit steht im Tab-Titel; Tastatur: Leertaste Start/Pause, `R` Zurücksetzen, `+` 1 min, `L` Runde |
 
 ## Stack
 
