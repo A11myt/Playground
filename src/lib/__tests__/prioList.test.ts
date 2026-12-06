@@ -3,6 +3,10 @@ import {
   DEFAULT_PRIO_ITEMS,
   clearDoneItems,
   cyclePriority,
+  movePrioItem,
+  movePrioItemTo,
+  removePrioItems,
+  restorePrioItems,
   nextPriority,
   renamePrioItem,
   nextPrioId,
@@ -56,14 +60,23 @@ describe("nextPrioId", () => {
 });
 
 describe("sortPrioItems", () => {
-  it("sorts by priority, then by id, without mutating", () => {
+  it("sorts by priority, then by list order, without mutating", () => {
     const items: PrioItem[] = [
       { id: 2, text: "low", priority: 1, done: false },
       { id: 3, text: "high b", priority: 3, done: false },
       { id: 1, text: "high a", priority: 3, done: false },
     ];
-    expect(sortPrioItems(items).map((i) => i.id)).toEqual([1, 3, 2]);
+    expect(sortPrioItems(items).map((i) => i.id)).toEqual([3, 1, 2]);
     expect(items[0].id).toBe(2);
+  });
+
+  it("keeps creation order for lists built by appending (old stored lists)", () => {
+    const items: PrioItem[] = [
+      { id: 1, text: "a", priority: 2, done: false },
+      { id: 2, text: "b", priority: 3, done: false },
+      { id: 3, text: "c", priority: 2, done: false },
+    ];
+    expect(sortPrioItems(items).map((i) => i.id)).toEqual([2, 1, 3]);
   });
 });
 
@@ -110,5 +123,80 @@ describe("clearDoneItems", () => {
       { id: 4, text: "d", priority: 1, done: false },
     ];
     expect(clearDoneItems(items).map((i) => i.id)).toEqual([2, 4]);
+  });
+});
+
+const list = (): PrioItem[] => [
+  { id: 1, text: "h1", priority: 3, done: false },
+  { id: 2, text: "m1", priority: 2, done: false },
+  { id: 3, text: "h2", priority: 3, done: true },
+  { id: 4, text: "m2", priority: 2, done: false },
+  { id: 5, text: "h3", priority: 3, done: false },
+];
+const shown = (items: PrioItem[]) => sortPrioItems(items).map((i) => i.text);
+
+describe("movePrioItem", () => {
+  it("swaps with the neighbour of the same priority, skipping other groups", () => {
+    expect(shown(movePrioItem(list(), 3, -1))).toEqual(["h2", "h1", "h3", "m1", "m2"]);
+    expect(shown(movePrioItem(list(), 3, 1))).toEqual(["h1", "h3", "h2", "m1", "m2"]);
+    expect(shown(movePrioItem(list(), 2, 1))).toEqual(["h1", "h2", "h3", "m2", "m1"]);
+  });
+
+  it("does nothing at the edge of the group or for unknown ids", () => {
+    const items = list();
+    expect(movePrioItem(items, 1, -1)).toBe(items);
+    expect(movePrioItem(items, 5, 1)).toBe(items);
+    expect(movePrioItem(items, 99, 1)).toBe(items);
+  });
+
+  it("does not mutate the input", () => {
+    const items = list();
+    movePrioItem(items, 3, -1);
+    expect(items.map((i) => i.id)).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe("movePrioItemTo", () => {
+  it("moves down and up within a priority", () => {
+    expect(shown(movePrioItemTo(list(), 1, 5))).toEqual(["h2", "h3", "h1", "m1", "m2"]);
+    expect(shown(movePrioItemTo(list(), 5, 1))).toEqual(["h3", "h1", "h2", "m1", "m2"]);
+  });
+
+  it("ignores drops on another priority or on itself", () => {
+    const items = list();
+    expect(movePrioItemTo(items, 1, 2)).toBe(items);
+    expect(movePrioItemTo(items, 1, 1)).toBe(items);
+    expect(movePrioItemTo(items, 1, 42)).toBe(items);
+  });
+});
+
+describe("removePrioItems / restorePrioItems", () => {
+  it("restores removed items at their old positions", () => {
+    const items = list();
+    const { items: rest, removed } = removePrioItems(items, (i) => i.id === 1 || i.id === 4);
+    expect(rest.map((i) => i.id)).toEqual([2, 3, 5]);
+    expect(restorePrioItems(rest, removed)).toEqual(items);
+  });
+
+  it("restores after clearing done items", () => {
+    const items = list();
+    const { items: rest, removed } = removePrioItems(items, (i) => i.done);
+    expect(rest).toEqual(clearDoneItems(items));
+    expect(restorePrioItems(rest, removed)).toEqual(items);
+  });
+
+  it("gives a fresh id if the old one was reused meanwhile", () => {
+    const { items: rest, removed } = removePrioItems(list(), (i) => i.id === 5);
+    const withNew = [...rest, { id: nextPrioId(rest), text: "neu", priority: 1 as const, done: false }];
+    expect(withNew[4].id).toBe(5);
+    const restored = restorePrioItems(withNew, removed);
+    const ids = restored.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(restored.find((i) => i.text === "h3")?.id).toBe(6);
+  });
+
+  it("clamps positions if the list got shorter", () => {
+    const { removed } = removePrioItems(list(), (i) => i.id === 5);
+    expect(restorePrioItems([], removed).map((i) => i.text)).toEqual(["h3"]);
   });
 });

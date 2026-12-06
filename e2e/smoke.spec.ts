@@ -70,19 +70,19 @@ test("prio list: rename, change priority, clear done", async ({ page }) => {
   const list = activePage(page);
 
   // Default list: "Kaffee holen" is done.
-  await list.getByRole("button", { name: "Portfolio-Projekt aufräumen" }).click();
+  await list.getByRole("button", { name: "Portfolio-Projekt aufräumen", exact: true }).click();
   const field = list.getByRole("textbox", { name: "Aufgabe umbenennen" });
   await field.fill("Portfolio umbenannt 123");
   await field.press("Enter");
-  await expect(list.getByRole("button", { name: "Portfolio umbenannt 123" })).toBeVisible();
+  await expect(list.getByRole("button", { name: "Portfolio umbenannt 123", exact: true })).toBeVisible();
   // Typing digits/arrows in the field must not flip pages.
   await expect(page).toHaveURL(/#prio-list$/);
 
   // Escape cancels.
-  await list.getByRole("button", { name: "Portfolio umbenannt 123" }).click();
+  await list.getByRole("button", { name: "Portfolio umbenannt 123", exact: true }).click();
   await field.fill("verworfen");
   await field.press("Escape");
-  await expect(list.getByRole("button", { name: "Portfolio umbenannt 123" })).toBeVisible();
+  await expect(list.getByRole("button", { name: "Portfolio umbenannt 123", exact: true })).toBeVisible();
 
   // Priority badge cycles Hoch -> Mittel.
   await list.getByRole("button", { name: "Priorität Hoch, ändern zu Mittel" }).click();
@@ -94,7 +94,7 @@ test("prio list: rename, change priority, clear done", async ({ page }) => {
   await expect(list.getByRole("button", { name: "Erledigte löschen" })).toHaveCount(0);
 
   await page.reload();
-  await expect(activePage(page).getByRole("button", { name: "Portfolio umbenannt 123" })).toBeVisible();
+  await expect(activePage(page).getByRole("button", { name: "Portfolio umbenannt 123", exact: true })).toBeVisible();
   await expect(activePage(page).getByText("Kaffee holen")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

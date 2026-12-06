@@ -17,7 +17,7 @@ Abstände für Notch und Home-Leiste. Kein Service Worker, also kein Offline-Mod
 |---|------|--------------|
 | 1 | Übersicht | Kacheln aller Tools, Klick oder Ziffer springt hin |
 | 2 | Text Cutter | Entfernt Leerzeichen außerhalb von `"…"` (z. B. JSON kompakt machen, `\"` zählt als Teil des Strings), mit Kopieren-Button |
-| 3 | Prio List | Mini-Aufgabenliste mit drei Prioritäten, bleibt im Browser gespeichert. Text antippen = umbenennen, Prioritäts-Badge antippen = Hoch → Mittel → Niedrig, „Erledigte löschen“ räumt auf |
+| 3 | Prio List | Mini-Aufgabenliste mit drei Prioritäten, bleibt im Browser gespeichert. Text antippen = umbenennen, Prioritäts-Badge antippen = Hoch → Mittel → Niedrig, „Erledigte löschen“ räumt auf. Griff ⠿ ziehen (oder fokussieren und ↑/↓) sortiert innerhalb einer Priorität um; nach dem Löschen gibt es 6 s lang „Rückgängig“ |
 | 4 | Radial Menu | Kreisförmiges Kontextmenü mit Animation |
 | 5 | Calculator | Taschenrechner mit Kettenrechnung, `%` wie am Tischrechner, Tastatur nach Klick in den Rechner, `±`-Taste (Tastatur: F9), Verlauf der letzten 10 Rechnungen (gespeichert, Eintrag antippen übernimmt das Ergebnis, „Kopieren“ legt ihn als Text in die Zwischenablage) |
 | 6 | Pizza Calc | Vergleicht zwei Pizzen nach Preis pro cm² |
