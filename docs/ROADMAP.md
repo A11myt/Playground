@@ -37,6 +37,13 @@ beschlossen.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
 
+## Erledigt (2026-12-06, vierter Lauf)
+
+- Pizza Calc: Anzahl pro Seite (1–20, „2 kleine gegen 1 große“), Form rund
+  oder Blech (Länge × Breite), Ergebnis nennt das Angebot beim Namen und
+  zeigt, wie viel mehr Fläche es hat. Eingaben bleiben im `localStorage`,
+  „Zurücksetzen“ leert sie. e2e: `e2e/pizzaCalc.spec.ts`.
+
 ## Erledigt (2026-12-06, dritter Lauf)
 
 - Prio List: Reihenfolge innerhalb einer Priorität per Ziehgriff ⠿ (Maus
