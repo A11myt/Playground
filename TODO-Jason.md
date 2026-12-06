@@ -61,3 +61,9 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       Reichen 8 Orte? Soll die Liste umsortierbar sein, oder reicht
       „in der Reihenfolge des Merkens“? „Mein Standort“ lässt sich auch
       merken, dann aber mit den Koordinaten von damals, nicht live.
+- [ ] **Prio List umsortieren und Rückgängig ausprobieren** (PR „Prio List:
+      Umsortieren und Rückgängig“): Am Handy den Griff ⠿ links ziehen. Ist er
+      gut zu treffen, oder lieber „lange drücken auf die Zeile“? Verschoben
+      wird nur innerhalb der Priorität (Priorität wechselt weiter per Badge).
+      Der Rückgängig-Balken bleibt 6 s, ist das zu kurz/lang? Damit ist die
+      alte Frage „Soll ‚Erledigte löschen‘ nachfragen?“ hoffentlich erledigt.

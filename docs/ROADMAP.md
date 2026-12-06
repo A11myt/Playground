@@ -23,8 +23,8 @@ beschlossen.
   Regenradar/Warnungen (Open-Meteo hat keine Warnungen, bräuchte DWD-API).
 - **Storybook-Stories** für die Bausteine (Storybook 7 ist eingerichtet,
   aber es gibt keine einzige Story).
-- **Prio List**: Reihenfolge innerhalb einer Priorität per Ziehen ändern,
-  optional Fälligkeitsdatum.
+- **Prio List**: optional Fälligkeitsdatum; beim Ziehen am Listenrand
+  automatisch scrollen (bei sehr langen Listen).
 - **Calculator**: Klammern oder Punkt-vor-Strich (heute wie ein Tischrechner
   strikt von links nach rechts).
 
@@ -36,6 +36,16 @@ beschlossen.
 - Tool-Datum (`modalDate`) als echtes ISO-Datum speichern statt drei Strings.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
+
+## Erledigt (2026-12-06, dritter Lauf)
+
+- Prio List: Reihenfolge innerhalb einer Priorität per Ziehgriff ⠿ (Maus
+  oder Finger, blättert nie das Tool um) oder fokussiert mit ↑/↓. Die
+  Reihenfolge ist die Reihenfolge im gespeicherten Array, alte Listen
+  bleiben unverändert.
+- Prio List: „Rückgängig“-Balken (6 s) nach ✕ und „Erledigte löschen“.
+- e2e: `e2e/prioList.spec.ts`; ToolPager überspringt Tasten, die ein Tool
+  schon mit `preventDefault()` behandelt hat.
 
 ## Erledigt (2026-12-06, zweiter Lauf)
 
