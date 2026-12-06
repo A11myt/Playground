@@ -73,3 +73,8 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       fehlt etwas (z. B. Rand abziehen, weil der Rand keiner isst)?
       Beträge stehen mit Punkt (`3.93 €`) wie bisher im Tool; lieber
       deutsches Komma?
+- [ ] **Calculator: wiederholtes „=“ ausprobieren** (PR „Calculator:
+      wiederholtes =“): `2 + 3 = = =` ergibt 8, 11 … wie am Tischrechner.
+      Bewusst nicht umgesetzt ist die „Konstante“ mancher Tischrechner
+      (`2 + 3 =`, dann `7 =` → 10). Fehlt dir das, oder würde es eher
+      verwirren?

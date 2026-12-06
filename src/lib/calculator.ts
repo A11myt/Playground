@@ -14,6 +14,11 @@ export interface CalculatorState {
   overwrite: boolean;
   /** Display shows "Error"; only digits/clear leave this state. */
   error: boolean;
+  /**
+   * Operation of the last "=", so pressing "=" again repeats it like a pocket
+   * calculator (2 + 3 = = → 8). Cleared by anything but "=" and "±".
+   */
+  repeat: { operator: Operator; operand: number } | null;
 }
 
 export type CalculatorAction =
@@ -34,6 +39,7 @@ export const initialCalculatorState: CalculatorState = {
   operator: null,
   overwrite: false,
   error: false,
+  repeat: null,
 };
 
 /** Rounds away floating-point noise (0.1 + 0.2 → "0.3"). */
@@ -64,6 +70,30 @@ function compute(state: CalculatorState): number | null {
 }
 
 export function calculatorReducer(state: CalculatorState, action: CalculatorAction): CalculatorState {
+  const next = reduce(state, action);
+  // "= =" repeats only directly after "=" (± in between is fine: "5 + 3 = ± =").
+  if (next.repeat !== null && next !== state && action.type !== "equals" && action.type !== "negate") {
+    return { ...next, repeat: null };
+  }
+  return next;
+}
+
+/**
+ * The operation "=" would run now: the pending one, or the repeated last one.
+ * Used for the history, so "= =" shows up as its own calculation.
+ */
+export function pendingOperation(state: CalculatorState): { a: number; operator: Operator; b: number } | null {
+  if (state.error) return null;
+  if (state.stored !== null && state.operator !== null) {
+    return { a: state.stored, operator: state.operator, b: Number(state.display) };
+  }
+  if (state.repeat !== null) {
+    return { a: Number(state.display), operator: state.repeat.operator, b: state.repeat.operand };
+  }
+  return null;
+}
+
+function reduce(state: CalculatorState, action: CalculatorAction): CalculatorState {
   switch (action.type) {
     case "digit": {
       const { digit } = action;
@@ -93,11 +123,17 @@ export function calculatorReducer(state: CalculatorState, action: CalculatorActi
     }
 
     case "equals": {
-      if (state.error || state.operator === null || state.stored === null) return state;
+      const op = pendingOperation(state);
+      if (op === null) return state;
       try {
-        const result = compute(state);
-        if (result === null) return errorState;
-        return { ...initialCalculatorState, display: formatNumber(result), overwrite: true };
+        const result = applyOperator(op.a, op.operator, op.b);
+        if (!Number.isFinite(result)) return errorState;
+        return {
+          ...initialCalculatorState,
+          display: formatNumber(result),
+          overwrite: true,
+          repeat: { operator: op.operator, operand: op.b },
+        };
       } catch {
         return errorState;
       }

@@ -1,5 +1,5 @@
 import React, { useEffect, useReducer, useState } from "react";
-import { CalculatorAction, OPERATOR_LABEL, Operator } from "@/lib/calculator";
+import { CalculatorAction, OPERATOR_LABEL, Operator, formatNumber } from "@/lib/calculator";
 import {
   CALC_HISTORY_KEY,
   calculatorWithHistoryReducer,
@@ -85,7 +85,7 @@ export default function Calculator() {
       >
         <div className="flex h-16 flex-col items-end justify-center rounded-lg bg-light-100 px-3 dark:bg-night-200">
           <span className="h-4 font-mono text-xs text-light-500 dark:text-snow-200">
-            {state.stored !== null && state.operator ? `${state.stored} ${OPERATOR_LABEL[state.operator]}` : ""}
+            {state.stored !== null && state.operator ? `${formatNumber(state.stored)} ${OPERATOR_LABEL[state.operator]}` : ""}
           </span>
           <output
             aria-live="polite"

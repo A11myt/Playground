@@ -37,6 +37,14 @@ beschlossen.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
 
+## Erledigt (2026-12-06, fünfter Lauf)
+
+- Calculator: wiederholtes `=` wiederholt die letzte Rechnung wie am
+  Tischrechner (`2 + 3 = =` → 8, `2 × 3 = =` → 18), jede Wiederholung landet
+  im Verlauf. Jede andere Taste außer `±` beendet die Wiederholung.
+- Calculator: Die kleine Zeile über der Anzeige zeigte bei Kettenrechnungen
+  Rundungsrauschen (`0.30000000000000004 +` nach `0.1 + 0.2 +`), jetzt `0.3 +`.
+
 ## Erledigt (2026-12-06, vierter Lauf)
 
 - Pizza Calc: Anzahl pro Seite (1–20, „2 kleine gegen 1 große“), Form rund

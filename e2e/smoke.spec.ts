@@ -128,6 +128,25 @@ test("calculator keeps a history that survives a reload", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("calculator repeats = and shows a clean pending operand", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/#calculator");
+  const calc = activePage(page);
+  const pad = calc.getByLabel("Taschenrechner");
+  await pad.click();
+  // 0.1 + 0.2 + : the pending line must not show 0.30000000000000004.
+  await page.keyboard.type(".1+.2+");
+  await expect(pad.getByText("0.3 +", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.type("2+3");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Enter");
+  await expect(calc.locator("output")).toHaveText("11");
+  const history = calc.getByRole("region", { name: "Verlauf" });
+  await expect(history.getByRole("button", { name: /8 \+ 3 =\s*11/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("text cutter keeps escaped quotes", async ({ page }) => {
   await page.goto("/#text-cutter");
   const tool = activePage(page);
