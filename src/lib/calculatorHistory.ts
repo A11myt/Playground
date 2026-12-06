@@ -1,4 +1,13 @@
-import { CalculatorAction, CalculatorState, OPERATOR_LABEL, Operator, calculatorReducer, formatNumber, initialCalculatorState } from "./calculator";
+import {
+  CalculatorAction,
+  CalculatorState,
+  OPERATOR_LABEL,
+  Operator,
+  calculatorReducer,
+  formatNumber,
+  initialCalculatorState,
+  pendingOperation,
+} from "./calculator";
 
 /** One finished calculation, e.g. 12 + 30 = 42. Numbers are kept as display strings. */
 export interface HistoryEntry {
@@ -29,11 +38,12 @@ export const initialCalculatorWithHistory: CalculatorWithHistory = {
 
 /** The entry produced by pressing "=" in `prev`, or null if "=" does nothing or fails. */
 export function historyEntryFor(prev: CalculatorState, next: CalculatorState): HistoryEntry | null {
-  if (prev.error || prev.stored === null || prev.operator === null || next.error) return null;
+  const op = pendingOperation(prev);
+  if (op === null || next.error) return null;
   return {
-    a: formatNumber(prev.stored),
-    operator: prev.operator,
-    b: formatNumber(Number(prev.display)),
+    a: formatNumber(op.a),
+    operator: op.operator,
+    b: formatNumber(op.b),
     result: next.display,
   };
 }
