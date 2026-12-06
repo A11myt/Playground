@@ -144,6 +144,8 @@ export default function ToolPager({
   // user is typing into a tool's own input/textarea/select.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // A tool used the key itself (e.g. ↑/↓ on the Prio List drag handle).
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       const isTyping =
         !!target &&
