@@ -52,3 +52,7 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       Hosting). Ist der Ton laut/lang genug? Passen die Schnellwahl-Zeiten
       (1, 3, 5, 10, 15, 25 min)? Beim iPhone vibriert nichts (Safari kann
       `navigator.vibrate` nicht).
+- [ ] **Timer-Tastatur und Tab-Titel ausprobieren** (PR „Timer: Tab-Titel
+      und Tastatur“): Leertaste/`R`/`+`/`L` am Desktop. Bleibt
+      „⏰ Zeit abgelaufen!“ im Tab-Titel bis zum nächsten Klick im Timer
+      zu lange stehen, oder genau richtig als Erinnerung?

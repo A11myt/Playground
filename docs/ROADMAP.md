@@ -15,8 +15,7 @@ beschlossen.
   Ziffernreihe voll. Ein elftes Tool bräuchte eine neue Idee (z. B.
   zweistellige Eingabe oder nur über Seitenleiste/Wischen erreichbar).
 - **Timer ausbauen:** Benachrichtigung bei gesperrtem Handy (Notification
-  API, braucht HTTPS und Service Worker), Restzeit im Tab-Titel, mehrere
-  Timer gleichzeitig, Tastatur (Leertaste = Start/Pause).
+  API, braucht HTTPS und Service Worker), mehrere Timer gleichzeitig.
 
 ## Bald
 
@@ -38,6 +37,13 @@ beschlossen.
 - Tool-Datum (`modalDate`) als echtes ISO-Datum speichern statt drei Strings.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
+
+## Erledigt (2026-12-06)
+
+- Timer: Restzeit bzw. Stoppuhr-Zeit im Tab-Titel (`⏳ 4:05 · …`,
+  `⏰ Zeit abgelaufen!` nach dem Alarm), Tastatur: Leertaste Start/Pause,
+  `R` Zurücksetzen, `+` eine Minute mehr, `L` Runde. Wirkt nur, solange der
+  Timer die sichtbare Seite ist.
 
 ## Erledigt (2026-12-05, vierter Lauf)
 
