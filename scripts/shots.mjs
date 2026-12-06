@@ -11,7 +11,7 @@ const place = JSON.stringify({ name: "Freiburg im Breisgau", detail: "Baden-Wür
 
 const PORT = 3102;
 const out = process.argv[2] ?? "e2e/.results/shots";
-const hashes = ["", "#text-cutter", "#prio-list", "#radial-menu", "#calculator", "#pizza-calc", "#scroll-animation", "#colors", "#weather"];
+const hashes = ["", "#text-cutter", "#prio-list", "#radial-menu", "#calculator", "#pizza-calc", "#scroll-animation", "#colors", "#weather", "#timer"];
 const contexts = {
   mobile: devices["Pixel 7"],
   "mobile-dark": { ...devices["Pixel 7"], colorScheme: "dark", storageState: undefined, dark: true },

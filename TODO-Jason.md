@@ -45,3 +45,10 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       dann mph zeigen? „Kopieren“ im Calculator-Verlauf braucht HTTPS oder
       localhost, über `cbox app-start` per HTTP tut der Knopf am Handy evtl.
       nichts (wie beim Text Cutter).
+- [ ] **Timer (Tool 10) am Handy ausprobieren:** Countdown starten, Handy
+      sperren, nach Ablauf entsperren: Die Zeit stimmt, aber der Piepton kommt
+      erst, wenn die Seite wieder sichtbar ist (Browser pausieren gesperrte
+      Tabs; echte Benachrichtigungen bräuchten HTTPS + Service Worker, also
+      Hosting). Ist der Ton laut/lang genug? Passen die Schnellwahl-Zeiten
+      (1, 3, 5, 10, 15, 25 min)? Beim iPhone vibriert nichts (Safari kann
+      `navigator.vibrate` nicht).

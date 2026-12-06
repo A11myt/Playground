@@ -1,0 +1,73 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const activePage = (page: Page) => page.locator('[aria-hidden="false"]');
+
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  page.on("pageerror", (err) => errors.push(err.message));
+  return errors;
+}
+
+test("key 0 opens tool 10 (Timer)", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "keyboard");
+  await page.goto("/");
+  await expect(activePage(page).getByRole("button", { name: /Timer/ }).locator("kbd")).toHaveText("0");
+  await page.keyboard.press("0");
+  await expect(page).toHaveURL(/#timer$/);
+  await expect(activePage(page).getByLabel("Verbleibende Zeit")).toBeVisible();
+});
+
+test("countdown with a custom duration rings and survives a reload", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/#timer");
+  const timer = activePage(page);
+  const display = timer.getByLabel("Verbleibende Zeit");
+
+  // Invalid input is rejected with a hint.
+  await timer.getByLabel(/Eigene Dauer/).fill("abc");
+  await timer.getByRole("button", { name: "Setzen", exact: true }).click();
+  await expect(timer.getByText(/Bitte Minuten/)).toBeVisible();
+
+  await timer.getByLabel(/Eigene Dauer/).fill("0:02");
+  await timer.getByRole("button", { name: "Setzen", exact: true }).click();
+  await expect(display).toHaveText("0:02");
+  await timer.getByRole("button", { name: "Start" }).click();
+  await expect(timer.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect(timer.getByText("Zeit abgelaufen!")).toBeVisible({ timeout: 5000 });
+  await expect(display).toHaveText("0:00");
+
+  // Preset + reload: the paused countdown is remembered.
+  await timer.getByRole("button", { name: "3 min" }).click();
+  await expect(display).toHaveText("3:00");
+  await page.reload();
+  await expect(activePage(page).getByLabel("Verbleibende Zeit")).toHaveText("3:00");
+  expect(errors).toEqual([]);
+});
+
+test("stopwatch counts, records laps and resets", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/#timer");
+  const timer = activePage(page);
+  await timer.getByRole("tab", { name: "Stoppuhr" }).click();
+  const display = timer.getByLabel("Gemessene Zeit");
+  await expect(display).toHaveText("0:00.00");
+
+  await timer.getByRole("button", { name: "Start" }).click();
+  await expect(display).not.toHaveText("0:00.00");
+  await timer.getByRole("button", { name: "Runde" }).click();
+  await timer.getByRole("button", { name: "Runde" }).click();
+  await expect(timer.getByRole("list", { name: "Runden" }).getByRole("listitem")).toHaveCount(2);
+
+  await timer.getByRole("button", { name: "Stopp" }).click();
+  const stopped = await display.textContent();
+  await page.waitForTimeout(300);
+  await expect(display).toHaveText(stopped!);
+
+  await timer.getByRole("button", { name: "Zurücksetzen", exact: true }).click();
+  await expect(display).toHaveText("0:00.00");
+  await expect(timer.getByRole("list", { name: "Runden" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

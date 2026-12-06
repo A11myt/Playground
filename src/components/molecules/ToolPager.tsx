@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef } from "react";
 import Modal from "@/app/Modal";
 import Overview from "@/components/molecules/Overview";
 import { detectSwipe, scrolledDuring, type ScrollSnapshot } from "@/lib/swipe";
+import { toolForKey } from "@/lib/shortcuts";
 
 export interface IToolPage {
   number: number;
@@ -138,8 +139,8 @@ export default function ToolPager({
     if (e.touches.length > 1) touchStart.current = null;
   };
 
-  // Number-key shortcuts (1-9) jump straight to a page, matching the
-  // numbers shown in the sidebar and the overview page. Ignored while the
+  // Number-key shortcuts (1-9, 0 = tool 10) jump straight to a page, matching
+  // the numbers shown in the sidebar and the overview page. Ignored while the
   // user is typing into a tool's own input/textarea/select.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -151,8 +152,8 @@ export default function ToolPager({
 
       if (e.altKey || e.ctrlKey || e.metaKey) return;
 
-      const pressed = Number(e.key);
-      if (Number.isInteger(pressed) && pressed >= 1 && pressed <= tools.length) {
+      const pressed = toolForKey(e.key, tools.length);
+      if (pressed !== null) {
         goTo(pressed);
         return;
       }
