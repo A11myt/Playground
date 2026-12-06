@@ -186,3 +186,43 @@ export function parseStoredPlace(raw: string | null): Place | null {
     return null;
   }
 }
+
+// Saved places ("Gemerkte Orte"): a short list of chips for quick switching.
+export const WEATHER_FAVORITES_KEY = "weather.favorites";
+export const MAX_FAVORITES = 8;
+
+/** Same place if the coordinates match to about 1 km (geocoding vs. GPS jitter). */
+export function samePlace(a: Pick<Place, "latitude" | "longitude">, b: Pick<Place, "latitude" | "longitude">): boolean {
+  return a.latitude.toFixed(2) === b.latitude.toFixed(2) && a.longitude.toFixed(2) === b.longitude.toFixed(2);
+}
+
+export function isFavorite(favorites: Place[], place: Place): boolean {
+  return favorites.some((f) => samePlace(f, place));
+}
+
+/**
+ * Adds `place` at the end or removes it if it is already saved. Adding to a
+ * full list (MAX_FAVORITES) drops the oldest entry.
+ */
+export function toggleFavorite(favorites: Place[], place: Place): Place[] {
+  if (isFavorite(favorites, place)) return favorites.filter((f) => !samePlace(f, place));
+  return [...favorites, place].slice(-MAX_FAVORITES);
+}
+
+/** Stored favorites; broken entries and duplicates are dropped. */
+export function parseStoredFavorites(raw: string | null): Place[] {
+  if (!raw) return [];
+  let list: unknown;
+  try {
+    list = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(list)) return [];
+  const places: Place[] = [];
+  for (const entry of list) {
+    const p = parseStoredPlace(JSON.stringify(entry ?? null));
+    if (p && !isFavorite(places, p)) places.push(p);
+  }
+  return places.slice(-MAX_FAVORITES);
+}

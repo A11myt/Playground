@@ -8,6 +8,11 @@ import { mkdirSync, readFileSync } from "node:fs";
 // Weather shows mocked Open-Meteo data for a remembered place (no network, stable picture).
 const forecast = readFileSync("e2e/fixtures/open-meteo-forecast.json", "utf8");
 const place = JSON.stringify({ name: "Freiburg im Breisgau", detail: "Baden-Württemberg, Deutschland", latitude: 47.9959, longitude: 7.85222 });
+const favorites = JSON.stringify([
+  { name: "Freiburg im Breisgau", detail: "Baden-Württemberg, Deutschland", latitude: 47.9959, longitude: 7.85222 },
+  { name: "Berlin", detail: "Deutschland", latitude: 52.52437, longitude: 13.41053 },
+  { name: "Hamburg", detail: "Deutschland", latitude: 53.55073, longitude: 9.99302 },
+]);
 
 const PORT = 3102;
 const out = process.argv[2] ?? "e2e/.results/shots";
@@ -31,6 +36,7 @@ try {
     const ctx = await browser.newContext(options);
     if (dark) await ctx.addInitScript(() => localStorage.setItem("theme", "dark"));
     await ctx.addInitScript((p) => localStorage.setItem("weather.place", p), place);
+    await ctx.addInitScript((f) => localStorage.setItem("weather.favorites", f), favorites);
     await ctx.route("https://api.open-meteo.com/**", (route) => route.fulfill({ contentType: "application/json", body: forecast }));
     const page = await ctx.newPage();
     for (const hash of hashes) {

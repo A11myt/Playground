@@ -2,6 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   WEATHER_STORAGE_KEY,
   WEATHER_UNIT_KEY,
+  WEATHER_FAVORITES_KEY,
+  isFavorite,
+  parseStoredFavorites,
+  samePlace,
+  toggleFavorite,
   dayLabel,
   describeWeather,
   forecastUrl,
@@ -42,6 +47,7 @@ export default function WeatherApp() {
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [unit, setUnit] = useState<TempUnit>("C");
+  const [favorites, setFavorites] = useState<Place[]>([]);
   const temp = (celsius: number) => formatTemp(celsius, unit);
   const request = useRef<AbortController | null>(null);
 
@@ -81,6 +87,7 @@ export default function WeatherApp() {
     try {
       stored = parseStoredPlace(localStorage.getItem(WEATHER_STORAGE_KEY));
       setUnit(parseStoredUnit(localStorage.getItem(WEATHER_UNIT_KEY)));
+      setFavorites(parseStoredFavorites(localStorage.getItem(WEATHER_FAVORITES_KEY)));
     } catch {
       stored = null;
     }
@@ -114,6 +121,16 @@ export default function WeatherApp() {
     }
   };
 
+  const toggleSaved = (current: Place) => {
+    const next = toggleFavorite(favorites, current);
+    setFavorites(next);
+    try {
+      localStorage.setItem(WEATHER_FAVORITES_KEY, JSON.stringify(next));
+    } catch {
+      // storage blocked, the list only lives until reload
+    }
+  };
+
   const locate = () => {
     if (!("geolocation" in navigator)) {
       setStatus({ kind: "error", text: "Standort wird von diesem Browser nicht unterstützt." });
@@ -128,6 +145,7 @@ export default function WeatherApp() {
     );
   };
 
+  const saved = place !== null && isFavorite(favorites, place);
   const now = forecast ? describeWeather(forecast.current.code, forecast.current.isDay) : null;
   const today = forecast?.days[0]?.date ?? "";
 
@@ -158,6 +176,32 @@ export default function WeatherApp() {
         </button>
       </form>
 
+      {favorites.length > 0 && (
+        // data-no-swipe: the chips scroll sideways on narrow screens without flipping the tool.
+        <ul data-no-swipe aria-label="Gemerkte Orte" className="-mx-1 flex shrink-0 flex-row gap-2 overflow-x-auto px-1 pb-1">
+          {favorites.map((f) => {
+            const active = place !== null && samePlace(f, place);
+            return (
+              <li key={`${f.latitude},${f.longitude}`} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => loadForecast(f)}
+                  aria-current={active ? "true" : undefined}
+                  title={f.detail ? `${f.name} · ${f.detail}` : f.name}
+                  className={`min-h-[36px] rounded-full border px-3 text-sm transition-colors ${
+                    active
+                      ? "border-futureOrange-500 bg-futureOrange-500 text-white"
+                      : "border-light-200 text-light-700 hover:border-futureOrange-500 dark:border-night-100 dark:text-snow-100"
+                  }`}
+                >
+                  {f.name}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
       {status.kind !== "idle" && (
         <p
           role={status.kind === "error" ? "alert" : "status"}
@@ -186,7 +230,7 @@ export default function WeatherApp() {
 
       {!place && !results && status.kind === "idle" && (
         <p className="my-0 text-sm text-light-500 dark:text-snow-300">
-          Ort suchen oder 📍 für den eigenen Standort. Daten von Open-Meteo, der zuletzt gewählte Ort wird gemerkt.
+          Ort suchen oder 📍 für den eigenen Standort. Daten von Open-Meteo, der zuletzt gewählte Ort wird gemerkt, mit ☆ kommt er in die Schnellauswahl.
         </p>
       )}
 
@@ -205,15 +249,28 @@ export default function WeatherApp() {
                 {now.label} · gefühlt {temp(forecast.current.feelsLike)} ° · Wind {round(forecast.current.wind)} km/h
               </p>
             </div>
-            <button
-              type="button"
-              onClick={toggleUnit}
-              title="Einheit umschalten"
-              aria-label={unit === "C" ? "In Fahrenheit anzeigen" : "In Celsius anzeigen"}
-              className={`${buttonClasses} self-start border border-light-200 font-mono text-light-700 hover:border-futureOrange-500 dark:border-night-100 dark:text-snow-100`}
-            >
-              {unit === "C" ? "°F" : "°C"}
-            </button>
+            {/* Stacked so the place name and the details keep their width on phones. */}
+            <div className="flex shrink-0 flex-col gap-2 self-start">
+              <button
+                type="button"
+                onClick={() => toggleSaved(place)}
+                title={saved ? "Nicht mehr merken" : "Ort merken"}
+                aria-label={saved ? `${place.name} nicht mehr merken` : `${place.name} merken`}
+                aria-pressed={saved}
+                className={`${buttonClasses} border border-light-200 text-futureOrange-500 hover:border-futureOrange-500 dark:border-night-100`}
+              >
+                {saved ? "★" : "☆"}
+              </button>
+              <button
+                type="button"
+                onClick={toggleUnit}
+                title="Einheit umschalten"
+                aria-label={unit === "C" ? "In Fahrenheit anzeigen" : "In Celsius anzeigen"}
+                className={`${buttonClasses} border border-light-200 font-mono text-light-700 hover:border-futureOrange-500 dark:border-night-100 dark:text-snow-100`}
+              >
+                {unit === "C" ? "°F" : "°C"}
+              </button>
+            </div>
           </div>
 
           {forecast.hours.length > 0 && (
