@@ -889,6 +889,11 @@ h4 {
   margin-bottom: -0.625rem !important;
 }
 
+.mx-auto {
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
 .my-0 {
   margin-top: 0px !important;
   margin-bottom: 0px !important;
@@ -954,12 +959,20 @@ h4 {
   display: inline-flex !important;
 }
 
+.table {
+  display: table !important;
+}
+
 .grid {
   display: grid !important;
 }
 
 .hidden {
   display: none !important;
+}
+
+.aspect-square {
+  aspect-ratio: 1 / 1 !important;
 }
 
 .h-1 {
@@ -1152,6 +1165,10 @@ h4 {
 
 .min-w-\[40px\] {
   min-width: 40px !important;
+}
+
+.max-w-\[min\(20rem\2c calc\(100dvh-16rem\)\)\] {
+  max-width: min(20rem,calc(100dvh - 16rem)) !important;
 }
 
 .max-w-sm {
@@ -1552,6 +1569,10 @@ h4 {
 
 .bg-snow-50\/90 {
   background-color: rgb(var(--snow-50) / 0.9) !important;
+}
+
+.bg-transparent {
+  background-color: transparent !important;
 }
 
 .bg-white {

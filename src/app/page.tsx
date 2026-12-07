@@ -16,6 +16,7 @@ import Timer from "@/tools/Timer";
 import DataDialog from "@/components/molecules/DataDialog";
 import { useStorageChange } from "@/components/utils/useStorageChange";
 import { hashForTool, toolFromHash } from "@/lib/deepLink";
+import { transferFromHash } from "@/lib/transfer";
 import { DARK_QUERY, THEME_STORAGE_KEY, applyTheme, isDarkTheme, readStoredTheme, storeTheme } from "@/lib/theme";
 
 // Rendered by ToolPager itself (see `isOverview` below) — never mounted directly.
@@ -41,9 +42,22 @@ export default function Home() {
   // Deep links: `/#calculator` or `/#5` opens a tool directly, and the hash
   // follows the current tool so the address bar can be copied and shared.
   const hashSynced = useRef(false);
+  const [dataOpen, setDataOpen] = useState(false);
+  const [incoming, setIncoming] = useState<string | null>(null);
 
   useEffect(() => {
     const applyHash = () => {
+      // Transfer link from "Meine Daten" (`#daten=…`): open the dialog with a
+      // preview and drop the data from the address bar, so a reload or a
+      // bookmark does not carry it along.
+      const payload = transferFromHash(window.location.hash);
+      if (payload !== null) {
+        const { pathname, search } = window.location;
+        window.history.replaceState(null, "", `${pathname}${search}`);
+        setIncoming(payload);
+        setDataOpen(true);
+        return;
+      }
       const fromHash = toolFromHash(window.location.hash, modalConfigs);
       if (fromHash !== null) setCurrentModal(fromHash);
     };
@@ -66,7 +80,6 @@ export default function Home() {
   }, [currentModal]);
 
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [dataOpen, setDataOpen] = useState(false);
 
   // The button stores an explicit choice, which then wins over the system.
   const toggleDarkMode = () => {
@@ -127,7 +140,14 @@ export default function Home() {
           </div>
         </div>
       </div>
-      <DataDialog open={dataOpen} onClose={() => setDataOpen(false)} />
+      <DataDialog
+        open={dataOpen}
+        incoming={incoming}
+        onClose={() => {
+          setDataOpen(false);
+          setIncoming(null);
+        }}
+      />
     </div>
   );
 }

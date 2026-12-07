@@ -19,6 +19,8 @@ import {
   type StoredValues,
 } from "@/lib/backup";
 import { notifyStorageChange } from "@/components/utils/useStorageChange";
+import { MAX_QR_VERSION, decodeTransfer, encodeTransfer, transferLink } from "@/lib/transfer";
+import { encodeQrText, qrPath, type QrCode } from "@/lib/qr";
 
 const BUTTON =
   "inline-flex min-h-[40px] items-center justify-center rounded-lg border border-light-200 px-3 text-sm font-medium text-light-800 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-600 disabled:pointer-events-none disabled:opacity-40 dark:border-night-100 dark:text-snow-100 dark:hover:text-futureOrange-500 pointer-fine:min-h-[32px]";
@@ -40,18 +42,43 @@ function formatStamp(iso: string): string {
   return new Date(iso).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
 }
 
-type ImportState = { kind: "none" } | { kind: "error"; text: string } | { kind: "done"; text: string } | { kind: "preview"; backup: Backup; areas: AreaPreview[]; chosen: string[] };
+type ImportSource = "file" | "link";
+type ImportState =
+  | { kind: "none" }
+  | { kind: "error"; text: string }
+  | { kind: "done"; text: string }
+  | { kind: "preview"; backup: Backup; areas: AreaPreview[]; chosen: string[]; source: ImportSource };
+
+/** Preview of a backup's text (from a file or a transfer link), or the reason it can't be read. */
+function previewOf(text: string, source: ImportSource): ImportState {
+  const parsed = parseBackup(text);
+  if (!parsed.ok) return { kind: "error", text: parsed.error };
+  const chosen = parsed.areas.filter((p) => Object.keys(p.values).length > 0).map((p) => p.area.id);
+  return { kind: "preview", backup: parsed.backup, areas: parsed.areas, chosen, source };
+}
+
+type TransferState = { link: string; qr: QrCode | null; copied: boolean } | null;
 
 /**
  * "Meine Daten": what the Playground keeps in this browser, per tool, with
  * reset, download as a backup file and restore from one.
  */
-export default function DataDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function DataDialog({
+  open,
+  onClose,
+  incoming = null,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** Payload of a transfer link (`#daten=…`) the page was opened with. */
+  incoming?: string | null;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState<StoredValues>({});
   const [confirmReset, setConfirmReset] = useState<string | null>(null);
   const [importState, setImportState] = useState<ImportState>({ kind: "none" });
+  const [transfer, setTransfer] = useState<TransferState>(null);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -60,11 +87,25 @@ export default function DataDialog({ open, onClose }: { open: boolean; onClose: 
       setValues(readValues());
       setConfirmReset(null);
       setImportState({ kind: "none" });
+      setTransfer(null);
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
     }
   }, [open]);
+
+  // Opened via a transfer link: show the same preview as for a file.
+  useEffect(() => {
+    if (!open || !incoming) return;
+    let cancelled = false;
+    decodeTransfer(incoming).then((decoded) => {
+      if (cancelled) return;
+      setImportState(decoded.ok ? previewOf(decoded.text, "link") : { kind: "error", text: decoded.error });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, incoming]);
 
   // Tools react to the change in their own effects (and may store their
   // defaults again), so read the new state after they had their turn.
@@ -87,13 +128,30 @@ export default function DataDialog({ open, onClose }: { open: boolean; onClose: 
     const file = e.target.files?.[0];
     e.target.value = ""; // the same file can be picked again
     if (!file) return;
-    const parsed = parseBackup(await file.text());
-    if (!parsed.ok) {
-      setImportState({ kind: "error", text: parsed.error });
-      return;
+    setImportState(previewOf(await file.text(), "file"));
+  };
+
+  const makeTransfer = async () => {
+    const payload = await encodeTransfer(values, new Date());
+    const link = transferLink(window.location.href, payload);
+    setTransfer({ link, qr: encodeQrText(link, MAX_QR_VERSION), copied: false });
+  };
+
+  const copyLink = async () => {
+    if (!transfer) return;
+    try {
+      await navigator.clipboard.writeText(transfer.link);
+      setTransfer({ ...transfer, copied: true });
+    } catch {
+      // no clipboard (plain HTTP): the link field is selectable by hand
     }
-    const chosen = parsed.areas.filter((p) => Object.keys(p.values).length > 0).map((p) => p.area.id);
-    setImportState({ kind: "preview", backup: parsed.backup, areas: parsed.areas, chosen });
+  };
+
+  const shareLink = () => {
+    if (!transfer) return;
+    navigator.share({ title: "Playground: Meine Daten", url: transfer.link }).catch(() => {
+      // dismissed by the user
+    });
   };
 
   const applyImport = () => {
@@ -163,8 +221,20 @@ export default function DataDialog({ open, onClose }: { open: boolean; onClose: 
           <button type="button" className={BUTTON} onClick={() => fileInput.current?.click()}>
             Sicherung laden …
           </button>
+          <button type="button" className={BUTTON} onClick={makeTransfer} disabled={!anyData}>
+            Aufs Handy mitnehmen
+          </button>
           <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" aria-label="Sicherungsdatei" onChange={pickFile} />
         </section>
+
+        {transfer && importState.kind !== "preview" && (
+          <TransferPanel
+            state={transfer}
+            onCopy={copyLink}
+            onShare={typeof navigator !== "undefined" && typeof navigator.share === "function" ? shareLink : undefined}
+            onClose={() => setTransfer(null)}
+          />
+        )}
 
         {importState.kind === "done" && (
           <div role="status" className="rounded-lg bg-aurora-300/20 px-3 py-2 text-sm text-light-900 dark:text-snow-50">
@@ -241,7 +311,7 @@ function ImportPreview({
   return (
     <section aria-label="Sicherung wiederherstellen" className="flex flex-col gap-3">
       <div className="text-sm">
-        Sicherung vom <strong>{formatStamp(state.backup.createdAt)}</strong>. Gewählte Bereiche werden <strong>ersetzt</strong>, die anderen bleiben, wie sie sind.
+        {state.source === "link" ? "Übertragungs-Link" : "Sicherung"} vom <strong>{formatStamp(state.backup.createdAt)}</strong>. Gewählte Bereiche werden <strong>ersetzt</strong>, die anderen bleiben, wie sie sind.
       </div>
       <ul className="flex flex-col divide-y divide-light-200 rounded-xl border border-light-200 dark:divide-night-100 dark:border-night-100">
         {state.areas.map(({ area, values, invalidKeys }) => {
@@ -272,6 +342,71 @@ function ImportPreview({
         </button>
         <button type="button" className={PRIMARY} onClick={onApply} disabled={count === 0}>
           {count === 1 ? "1 Bereich übernehmen" : `${count} Bereiche übernehmen`}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function TransferPanel({
+  state,
+  onCopy,
+  onShare,
+  onClose,
+}: {
+  state: NonNullable<TransferState>;
+  onCopy: () => void;
+  onShare?: () => void;
+  onClose: () => void;
+}) {
+  const { qr } = state;
+  const view = qr ? qr.size + 8 : 0;
+  return (
+    <section aria-label="Übertragungs-Link" className="flex flex-col gap-3 rounded-xl border border-light-200 p-3 dark:border-night-100">
+      {qr ? (
+        <>
+          <div className="text-sm">
+            Mit der Kamera des anderen Geräts scannen. Es öffnet sich der Playground mit einer Vorschau, nichts wird ohne Bestätigung übernommen.
+          </div>
+          {/* Always dark on white, also in dark mode, so every scanner reads it. */}
+          <svg
+            role="img"
+            aria-label="QR-Code mit dem Übertragungs-Link"
+            data-qr-version={qr.version}
+            viewBox={`0 0 ${view} ${view}`}
+            shapeRendering="crispEdges"
+            className="mx-auto aspect-square w-full max-w-[min(20rem,calc(100dvh-16rem))] rounded-lg bg-white"
+          >
+            <rect width={view} height={view} fill="#fff" />
+            <path d={qrPath(qr)} fill="#000" />
+          </svg>
+        </>
+      ) : (
+        <div role="note" className="text-sm">
+          Zu viele Daten für einen QR-Code. Den Link kopieren oder teilen (z. B. per Messenger an dich selbst) oder die Sicherungsdatei nutzen.
+        </div>
+      )}
+      <input
+        readOnly
+        value={state.link}
+        aria-label="Übertragungs-Link"
+        onFocus={(e) => e.currentTarget.select()}
+        className="w-full rounded-lg border border-light-200 bg-transparent px-2 py-1 font-mono text-xs text-light-700 dark:border-night-100 dark:text-snow-200"
+      />
+      <div className="text-xs text-light-500 dark:text-snow-300">
+        Die Daten stecken im Link selbst ({formatSize(state.link.length)}) und gehen an keinen Server. Wer den Link hat, kann sie lesen.
+      </div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" className={BUTTON} onClick={onClose}>
+          Fertig
+        </button>
+        {onShare && (
+          <button type="button" className={BUTTON} onClick={onShare}>
+            Teilen …
+          </button>
+        )}
+        <button type="button" className={PRIMARY} onClick={onCopy}>
+          {state.copied ? "Kopiert ✓" : "Link kopieren"}
         </button>
       </div>
     </section>

@@ -20,6 +20,14 @@ und was gerade gespeichert ist; nur die angehakten Tools werden ersetzt.
 Zurücksetzen und Wiederherstellen wirken sofort, ohne Neuladen, und
 Änderungen in einem zweiten Tab (z. B. neue Aufgabe, Farbschema) erscheinen
 in den anderen offenen Tabs.
+„Aufs Handy mitnehmen“ packt alles in einen Übertragungs-Link
+(`/#daten=z.…`, deflate-komprimiert, base64url) und zeigt ihn als QR-Code.
+Die Daten stehen nur im URL-Fragment, das der Browser nie an den Server
+schickt. Öffnet das andere Gerät den Link, erscheint dieselbe Vorschau wie
+beim Datei-Import, und die Daten verschwinden sofort aus der Adresszeile.
+Ist der Link zu lang für einen gut scanbaren QR-Code (über Version 30, etwa
+1,7 KB), bleibt „Link kopieren“/„Teilen …“. Der QR-Encoder ist eigener Code
+ohne Abhängigkeit (`src/lib/qr.ts`), der Link steht in `src/lib/transfer.ts`.
 Die Logik steht in `src/lib/backup.ts`; ein neues Tool mit gespeicherten
 Daten trägt dort seinen Bereich in `DATA_AREAS` ein und liest seine Keys in
 `useStorageChange(keys, …)` (`src/components/utils/useStorageChange.ts`) neu ein.

@@ -132,3 +132,59 @@ test("changes in another tab show up without reload", async ({ context }) => {
   await expect(b.locator("html")).toHaveClass(wasDark ? /^(?!.*\bdark\b)/ : /\bdark\b/);
   expect(errors).toEqual([]);
 });
+
+test("transfer link with QR code carries the data to another device", async ({ page, browser }) => {
+  const errors = collectErrors(page);
+  await seed(page);
+  await page.goto("/#prio-list");
+  await page.getByRole("button", { name: "Meine Daten" }).click();
+  const d = dialog(page);
+  await d.getByRole("button", { name: "Aufs Handy mitnehmen" }).click();
+
+  const panel = d.getByRole("region", { name: "Übertragungs-Link" });
+  await expect(panel.getByRole("img", { name: "QR-Code mit dem Übertragungs-Link" })).toBeVisible();
+  const link = await panel.getByRole("textbox", { name: "Übertragungs-Link" }).inputValue();
+  expect(link).toMatch(/\/#daten=z\.[A-Za-z0-9_-]+$/);
+  expect(errors).toEqual([]);
+
+  // "Another device": a fresh context without any stored data.
+  const other = await browser.newContext();
+  const phone = await other.newPage();
+  const phoneErrors = collectErrors(phone);
+  await phone.goto(link);
+  const pd = dialog(phone);
+  await expect(pd).toContainText("Übertragungs-Link vom");
+  // The data leaves the address bar right away.
+  await expect(phone).toHaveURL(/\/$/);
+  await expect(pd.locator('[data-area="prio-list"]')).toContainText("Sicherung: 2 Aufgaben, 1 erledigt");
+  await pd.getByRole("button", { name: /Bereiche? übernehmen/ }).click();
+  await expect(pd.getByRole("status")).toContainText("Übernommen: Prio List");
+  await phone.keyboard.press("Escape");
+  await phone.goto("/#prio-list");
+  await expect(activePage(phone).getByText("Backup-Aufgabe")).toBeVisible();
+  expect(await phone.evaluate(() => localStorage.getItem("weather.unit"))).toBe("F");
+
+  // A damaged link shows a message instead of a preview.
+  await phone.goto("/#daten=z.kaputt");
+  await expect(pd.getByRole("alert")).toContainText("beschädigt");
+  expect(phoneErrors).toEqual([]);
+  await other.close();
+});
+
+test("too much data for a QR code still offers the link", async ({ page }) => {
+  await page.addInitScript(() => {
+    // Random text barely compresses.
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647).toString(36).slice(2);
+    const items = Array.from({ length: 80 }, (_, i) => ({ id: i + 1, text: rnd() + rnd(), priority: 2, done: false }));
+    localStorage.setItem("prioList.items", JSON.stringify(items));
+  });
+  await page.goto("/#prio-list");
+  await page.getByRole("button", { name: "Meine Daten" }).click();
+  const d = dialog(page);
+  await d.getByRole("button", { name: "Aufs Handy mitnehmen" }).click();
+  const panel = d.getByRole("region", { name: "Übertragungs-Link" });
+  await expect(panel.getByRole("note")).toContainText("Zu viele Daten für einen QR-Code");
+  await expect(panel.getByRole("img")).toHaveCount(0);
+  await expect(panel.getByRole("textbox", { name: "Übertragungs-Link" })).toHaveValue(/#daten=z\./);
+});

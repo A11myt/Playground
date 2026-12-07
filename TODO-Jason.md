@@ -92,6 +92,12 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       fertig): Datenbank-Symbol oben rechts. Am Handy „Sicherung
       herunterladen“ und „Sicherung laden …“ testen (getestet nur in
       Chromium/Playwright). Offene Fragen im PR: Import standardmäßig
-      ersetzen oder zusammenführen? Darf für den QR-Code die Abhängigkeit
-      `qrcode` (MIT) dazukommen? Echte Synchronisation über einen Server
+      ersetzen oder zusammenführen? Echte Synchronisation über einen Server
       (z. B. Homelab) später interessant?
+      **QR-Code mit echtem Handy scannen:** „Aufs Handy mitnehmen“ am
+      Desktop, Code mit der Handy-Kamera scannen. Der QR-Encoder ist eigener
+      Code (das Installieren von `qrcode` war auf der Box nicht erlaubt) und
+      nur per Test gegen die Norm-Tabellen und Rücklesen geprüft, nie mit
+      einer echten Kamera. Wichtig: Das Handy muss die Adresse im Link
+      erreichen (über `cbox app-start` die Heimnetz-Adresse öffnen, nicht
+      `localhost`).

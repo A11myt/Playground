@@ -44,7 +44,7 @@ beschlossen.
       JSON-Datei herunterladen und mit Vorschau wiederherstellen.
 - [x] Live-Aktualisierung: Tools übernehmen Import/Zurücksetzen und
       Änderungen aus anderen Tabs ohne Neuladen.
-- [ ] Aufs Handy mitnehmen: Übertragungs-Link und QR-Code (Daten im
+- [x] Aufs Handy mitnehmen: Übertragungs-Link und QR-Code (Daten im
       URL-Fragment, komprimiert, ohne Server).
 - [ ] Zusammenführen statt nur Ersetzen (Prio List, gemerkte Orte).
 - [ ] Erinnerung an die letzte Sicherung, Doku und Abschluss.
