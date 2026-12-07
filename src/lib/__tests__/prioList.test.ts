@@ -13,6 +13,12 @@ import {
   parsePrioItems,
   serializePrioItems,
   sortPrioItems,
+  countOverdue,
+  daysUntil,
+  dueLabel,
+  localIsoDate,
+  parseDueDate,
+  setPrioDue,
   type PrioItem,
 } from "../prioList";
 
@@ -198,5 +204,75 @@ describe("removePrioItems / restorePrioItems", () => {
   it("clamps positions if the list got shorter", () => {
     const { removed } = removePrioItems(list(), (i) => i.id === 5);
     expect(restorePrioItems([], removed).map((i) => i.text)).toEqual(["h3"]);
+  });
+});
+
+describe("due dates", () => {
+  const today = "2026-12-07"; // a Monday
+
+  it("parseDueDate accepts real dates only", () => {
+    expect(parseDueDate("2026-12-24")).toBe("2026-12-24");
+    expect(parseDueDate("2028-02-29")).toBe("2028-02-29");
+    expect(parseDueDate("2026-02-29")).toBeUndefined();
+    expect(parseDueDate("2026-13-01")).toBeUndefined();
+    expect(parseDueDate("24.12.2026")).toBeUndefined();
+    expect(parseDueDate("")).toBeUndefined();
+    expect(parseDueDate(20261224)).toBeUndefined();
+  });
+
+  it("localIsoDate uses the local calendar day", () => {
+    expect(localIsoDate(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+    expect(localIsoDate(new Date(2026, 11, 31, 0, 1))).toBe("2026-12-31");
+  });
+
+  it("daysUntil counts whole days, also across months, years and DST", () => {
+    expect(daysUntil("2026-12-07", today)).toBe(0);
+    expect(daysUntil("2026-12-06", today)).toBe(-1);
+    expect(daysUntil("2027-01-01", today)).toBe(25);
+    expect(daysUntil("2026-03-30", "2026-03-28")).toBe(2);
+  });
+
+  it("dueLabel speaks German and marks overdue tasks", () => {
+    expect(dueLabel("2026-12-07", today)).toEqual({ text: "heute fällig", tone: "today" });
+    expect(dueLabel("2026-12-08", today)).toEqual({ text: "morgen", tone: "soon" });
+    expect(dueLabel("2026-12-10", today)).toEqual({ text: "Do, 10. Dez.", tone: "soon" });
+    expect(dueLabel("2026-12-14", today)).toEqual({ text: "14. Dez.", tone: "later" });
+    expect(dueLabel("2027-03-01", today)).toEqual({ text: "1. März 2027", tone: "later" });
+    expect(dueLabel("2026-12-06", today)).toEqual({ text: "seit gestern fällig", tone: "overdue" });
+    expect(dueLabel("2026-11-30", today)).toEqual({ text: "überfällig seit 30. Nov.", tone: "overdue" });
+  });
+
+  it("parsePrioItems keeps valid due dates and drops broken ones (task stays)", () => {
+    const raw = JSON.stringify([
+      { id: 1, text: "a", priority: 2, done: false, due: "2026-12-24" },
+      { id: 2, text: "b", priority: 2, done: false, due: "morgen" },
+    ]);
+    expect(parsePrioItems(raw)).toEqual([
+      { id: 1, text: "a", priority: 2, done: false, due: "2026-12-24" },
+      { id: 2, text: "b", priority: 2, done: false },
+    ]);
+  });
+
+  it("setPrioDue sets and clears the date of one task", () => {
+    const items: PrioItem[] = [
+      { id: 1, text: "a", priority: 2, done: false },
+      { id: 2, text: "b", priority: 2, done: false, due: "2026-12-01" },
+    ];
+    const set = setPrioDue(items, 1, "2026-12-24");
+    expect(set[0]).toEqual({ id: 1, text: "a", priority: 2, done: false, due: "2026-12-24" });
+    expect(set[1]).toBe(items[1]);
+    expect(setPrioDue(items, 2, "")[1]).toEqual({ id: 2, text: "b", priority: 2, done: false });
+    expect("due" in setPrioDue(items, 2, undefined)[1]).toBe(false);
+    expect(setPrioDue(items, 2, "2026-02-30")[1]).not.toHaveProperty("due");
+  });
+
+  it("countOverdue ignores done tasks and tasks due today", () => {
+    const items: PrioItem[] = [
+      { id: 1, text: "a", priority: 2, done: false, due: "2026-12-06" },
+      { id: 2, text: "b", priority: 2, done: true, due: "2026-12-01" },
+      { id: 3, text: "c", priority: 2, done: false, due: today },
+      { id: 4, text: "d", priority: 2, done: false },
+    ];
+    expect(countOverdue(items, today)).toBe(1);
   });
 });
