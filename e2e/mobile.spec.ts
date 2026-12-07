@@ -224,3 +224,41 @@ test("dark mode: secondary text is readable (contrast ≥ 4.5:1)", async ({ page
   });
   expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
+
+test("Meine Daten: dialog with a merge preview fits the phone and is easy to tap", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("prioList.items", JSON.stringify([{ id: 1, text: "Zahnarzt", priority: 3, done: false }]));
+  });
+  await page.goto("/#prio-list");
+  await page.getByRole("button", { name: "Meine Daten" }).click();
+  const d = page.getByRole("dialog", { name: "Meine Daten" });
+  const backup = {
+    app: "playground",
+    version: 1,
+    createdAt: "2026-12-06T18:00:00.000Z",
+    data: {
+      "prioList.items": JSON.stringify([{ id: 1, text: "Vom Handy", priority: 1, done: false }]),
+      "weather.favorites": JSON.stringify([{ name: "Köln", detail: "", latitude: 50.94, longitude: 6.96 }]),
+    },
+  };
+  await d.getByLabel("Sicherungsdatei").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(d.getByRole("radio", { name: "Zusammenführen" })).toHaveCount(2);
+
+  const box = (await d.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+  expect(await d.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+  const small = await d.evaluate((root) =>
+    [...root.querySelectorAll<HTMLElement>("button, input:not([type=file]), a[href]")]
+      .filter((el) => el.offsetParent !== null && !(el as HTMLButtonElement).disabled)
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 0 && Math.min(r.width, r.height) < 40)
+      // Checkboxes sit in a label that spans the whole row.
+      .filter(({ el }) => !(el instanceof HTMLInputElement && el.type === "checkbox" && el.closest("label")))
+      .map(({ el, r }) => `${el.tagName} "${el.getAttribute("aria-label") ?? el.textContent?.trim()}" ${Math.round(r.width)}×${Math.round(r.height)}`)
+  );
+  expect(small).toEqual([]);
+});

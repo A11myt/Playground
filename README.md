@@ -11,6 +11,38 @@ Am Handy lässt sich der Playground als App auf den Startbildschirm legen
 („Zum Home-Bildschirm“ bzw. „App installieren“): eigenes Icon, Vollbild,
 Abstände für Notch und Home-Leiste. Kein Service Worker, also kein Offline-Modus.
 
+**Meine Daten** (Knopf mit dem Datenbank-Symbol oben rechts): zeigt, was die
+Tools in diesem Browser gespeichert haben (Aufgaben, Rechner-Verlauf, Orte,
+Timer, Farbschema), setzt einzelne Tools zurück (zweimal tippen) und lädt
+alles als JSON-Sicherung herunter (`playground-backup-JJJJ-MM-TT.json`).
+„Sicherung laden …“ zeigt vor dem Übernehmen pro Tool, was in der Datei steht
+und was gerade gespeichert ist; nur die angehakten Tools werden übernommen.
+Prio List und Weather werden dabei standardmäßig **zusammengeführt** (per
+Knopf auf „Ersetzen“ umschaltbar): Neue Aufgaben kommen ans Ende, gleiche
+Aufgaben (gleicher Text, Groß-/Kleinschreibung egal) gelten als erledigt,
+wenn sie es auf einem der Geräte sind, und bekommen ein fehlendes
+Fälligkeitsdatum; gemerkte Orte werden vereinigt (max. 8), aktueller Ort und
+Einheit bleiben. Gelöschte Aufgaben kommen beim Zusammenführen zurück, wenn
+das andere Gerät sie noch hat (es gibt keine Löschliste). Die übrigen Tools
+werden ersetzt.
+Der Dialog zeigt, wann zuletzt gesichert wurde (Datei oder Link,
+`playground.lastBackup`, gehört nicht zur Sicherung). Ist das über 30 Tage
+her, bekommt der Knopf einen orangen Punkt.
+Zurücksetzen und Wiederherstellen wirken sofort, ohne Neuladen, und
+Änderungen in einem zweiten Tab (z. B. neue Aufgabe, Farbschema) erscheinen
+in den anderen offenen Tabs.
+„Aufs Handy mitnehmen“ packt alles in einen Übertragungs-Link
+(`/#daten=z.…`, deflate-komprimiert, base64url) und zeigt ihn als QR-Code.
+Die Daten stehen nur im URL-Fragment, das der Browser nie an den Server
+schickt. Öffnet das andere Gerät den Link, erscheint dieselbe Vorschau wie
+beim Datei-Import, und die Daten verschwinden sofort aus der Adresszeile.
+Ist der Link zu lang für einen gut scanbaren QR-Code (über Version 30, etwa
+1,7 KB), bleibt „Link kopieren“/„Teilen …“. Der QR-Encoder ist eigener Code
+ohne Abhängigkeit (`src/lib/qr.ts`), der Link steht in `src/lib/transfer.ts`.
+Die Logik steht in `src/lib/backup.ts`; ein neues Tool mit gespeicherten
+Daten trägt dort seinen Bereich in `DATA_AREAS` ein und liest seine Keys in
+`useStorageChange(keys, …)` (`src/components/utils/useStorageChange.ts`) neu ein.
+
 ## Tools
 
 | # | Tool | Was es macht |

@@ -13,8 +13,12 @@ import Colors from "@/components/atomics/Colors";
 import PizzaCalc from "@/tools/PizzaCalc";
 import WeatherApp from "@/tools/WeatherApp";
 import Timer from "@/tools/Timer";
+import DataDialog from "@/components/molecules/DataDialog";
+import { LAST_BACKUP_KEY, needsBackupReminder, parseLastBackup, readStoredValues } from "@/lib/backup";
+import { useStorageChange } from "@/components/utils/useStorageChange";
 import { hashForTool, toolFromHash } from "@/lib/deepLink";
-import { DARK_QUERY, applyTheme, isDarkTheme, readStoredTheme, storeTheme } from "@/lib/theme";
+import { transferFromHash } from "@/lib/transfer";
+import { DARK_QUERY, THEME_STORAGE_KEY, applyTheme, isDarkTheme, readStoredTheme, storeTheme } from "@/lib/theme";
 
 // Rendered by ToolPager itself (see `isOverview` below) — never mounted directly.
 const NoComponent = () => null;
@@ -39,9 +43,36 @@ export default function Home() {
   // Deep links: `/#calculator` or `/#5` opens a tool directly, and the hash
   // follows the current tool so the address bar can be copied and shared.
   const hashSynced = useRef(false);
+  const [dataOpen, setDataOpen] = useState(false);
+  const [incoming, setIncoming] = useState<string | null>(null);
+  const [remindBackup, setRemindBackup] = useState(false);
+
+  // Reminder dot on "Meine Daten" when the last backup is old. Checked on load,
+  // after the dialog closes and when another tab makes a backup.
+  const checkBackupReminder = () => {
+    try {
+      const last = parseLastBackup(localStorage.getItem(LAST_BACKUP_KEY));
+      setRemindBackup(needsBackupReminder(last, new Date(), Object.keys(readStoredValues(localStorage)).length > 0));
+    } catch {
+      setRemindBackup(false); // storage blocked
+    }
+  };
+  useEffect(checkBackupReminder, [dataOpen]);
+  useStorageChange([LAST_BACKUP_KEY], checkBackupReminder);
 
   useEffect(() => {
     const applyHash = () => {
+      // Transfer link from "Meine Daten" (`#daten=…`): open the dialog with a
+      // preview and drop the data from the address bar, so a reload or a
+      // bookmark does not carry it along.
+      const payload = transferFromHash(window.location.hash);
+      if (payload !== null) {
+        const { pathname, search } = window.location;
+        window.history.replaceState(null, "", `${pathname}${search}`);
+        setIncoming(payload);
+        setDataOpen(true);
+        return;
+      }
       const fromHash = toolFromHash(window.location.hash, modalConfigs);
       if (fromHash !== null) setCurrentModal(fromHash);
     };
@@ -88,6 +119,13 @@ export default function Home() {
     return () => media.removeEventListener("change", onSystemChange);
   }, []);
 
+  // Theme restored from a backup, reset, or switched in another tab.
+  useStorageChange([THEME_STORAGE_KEY], () => {
+    const dark = isDarkTheme(readStoredTheme(), window.matchMedia(DARK_QUERY).matches);
+    applyTheme(dark);
+    setIsDarkMode(dark);
+  });
+
 
   useEffect(() => {
     modalConfigs.forEach((modalConfig) => {
@@ -107,7 +145,7 @@ export default function Home() {
   return (
     <div className="flex flex-col w-full h-full">
       <div className="relative h-full w-full overflow-hidden bg-snow-100 dark:bg-night-300">
-        <Navbar color="" pages={modals.length} onClick={() => setCurrentModal(1)} toggleDarkMode={toggleDarkMode} isDarkMode={isDarkMode} />
+        <Navbar color="" pages={modals.length} onClick={() => setCurrentModal(1)} toggleDarkMode={toggleDarkMode} isDarkMode={isDarkMode} onOpenData={() => setDataOpen(true)} remindBackup={remindBackup} />
         <div className="flex h-[calc(100%-55px)] w-full flex-col sm:flex-row">
           <div className="w-full shrink-0 sm:h-full sm:w-56">
             <Dictionary activeModal={currentModal} modals={modals} openModal={setCurrentModal} />
@@ -117,6 +155,14 @@ export default function Home() {
           </div>
         </div>
       </div>
+      <DataDialog
+        open={dataOpen}
+        incoming={incoming}
+        onClose={() => {
+          setDataOpen(false);
+          setIncoming(null);
+        }}
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useStorageChange } from "@/components/utils/useStorageChange";
 import {
   DEFAULT_PRIO_ITEMS,
   PRIO_STORAGE_KEY,
@@ -69,6 +70,9 @@ export default function PrioList() {
     if (stored) setItems(stored);
     setLoaded(true);
   }, []);
+
+  // Restored from a backup, reset, or changed in another tab.
+  useStorageChange([PRIO_STORAGE_KEY], () => setItems(readStoredItems() ?? DEFAULT_PRIO_ITEMS));
 
   useEffect(() => {
     if (!loaded) return;

@@ -16,12 +16,24 @@ function MoonIcon() {
   );
 }
 
+function DataIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
+      <ellipse cx="12" cy="5.5" rx="7.5" ry="3" />
+      <path d="M4.5 5.5v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6M4.5 11.5v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6" />
+    </svg>
+  );
+}
+
 export default function Navbar(props: {
   color: string;
   pages: number;
   onClick: () => void;
   toggleDarkMode: () => void;
   isDarkMode: boolean;
+  onOpenData: () => void;
+  /** Last backup is old: show a small dot on the "Meine Daten" button. */
+  remindBackup?: boolean;
 }) {
   return (
     <div className="h-[55px] border-b border-light-200 bg-snow-50/80 px-4 backdrop-blur-md dark:border-night-100 dark:bg-night-300/80 sm:px-6">
@@ -39,6 +51,19 @@ export default function Navbar(props: {
           </span>
         </button>
 
+        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label={props.remindBackup ? "Meine Daten (Sicherung empfohlen)" : "Meine Daten"}
+          title={props.remindBackup ? "Meine Daten: letzte Sicherung ist über einen Monat alt" : "Meine Daten: sichern, wiederherstellen, zurücksetzen"}
+          onClick={props.onOpenData}
+          className="relative flex h-8 w-8 items-center justify-center rounded-full border touch:h-10 touch:w-10 border-light-200 text-light-700 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-500 dark:border-night-100 dark:text-snow-100"
+        >
+          <DataIcon />
+          {props.remindBackup && (
+            <span data-backup-reminder aria-hidden="true" className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-snow-50 bg-futureOrange-500 dark:border-night-300" />
+          )}
+        </button>
         <button
           type="button"
           aria-label="Farbschema wechseln"
@@ -47,6 +72,7 @@ export default function Navbar(props: {
         >
           {props.isDarkMode ? <SunIcon /> : <MoonIcon />}
         </button>
+        </div>
       </div>
     </div>
   );
