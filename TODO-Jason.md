@@ -88,3 +88,10 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       Entscheidung: Überfällige Aufgaben bleiben an ihrem Platz in der
       eigenen Reihenfolge. Lieber automatisch nach Datum sortieren
       (innerhalb der Priorität) oder einen Schalter dafür?
+- [ ] **„Meine Daten“ ausprobieren** (Draft-PR #14, wird über mehrere Läufe
+      fertig): Datenbank-Symbol oben rechts. Am Handy „Sicherung
+      herunterladen“ und „Sicherung laden …“ testen (getestet nur in
+      Chromium/Playwright). Offene Fragen im PR: Import standardmäßig
+      ersetzen oder zusammenführen? Darf für den QR-Code die Abhängigkeit
+      `qrcode` (MIT) dazukommen? Echte Synchronisation über einen Server
+      (z. B. Homelab) später interessant?
