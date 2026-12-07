@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useStorageChange } from "@/components/utils/useStorageChange";
 import {
     EMPTY_PIZZA,
     PIZZA_COUNT_MAX,
@@ -141,15 +142,22 @@ export default function PizzaCalc() {
     // so the empty defaults never overwrite stored input.
     const [loaded, setLoaded] = useState(false);
 
-    useEffect(() => {
+    const readStored = () => {
         try {
-            const stored = parseStoredOffers(localStorage.getItem(PIZZA_STORAGE_KEY));
-            if (stored) setPizzas(stored);
+            return parseStoredOffers(localStorage.getItem(PIZZA_STORAGE_KEY));
         } catch {
-            // storage blocked (privacy mode etc.)
+            return null; // storage blocked (privacy mode etc.)
         }
+    };
+
+    useEffect(() => {
+        const stored = readStored();
+        if (stored) setPizzas(stored);
         setLoaded(true);
     }, []);
+
+    // Restored from a backup, reset, or changed in another tab.
+    useStorageChange([PIZZA_STORAGE_KEY], () => setPizzas(readStored() ?? [EMPTY_PIZZA, EMPTY_PIZZA]));
 
     useEffect(() => {
         if (!loaded) return;

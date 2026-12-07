@@ -1,4 +1,5 @@
 import React, { useEffect, useReducer, useState } from "react";
+import { useStorageChange } from "@/components/utils/useStorageChange";
 import { CalculatorAction, OPERATOR_LABEL, Operator, formatNumber } from "@/lib/calculator";
 import {
   CALC_HISTORY_KEY,
@@ -30,14 +31,19 @@ export default function Calculator() {
   // History lives in localStorage; read after mount (pre-rendered page), and
   // only write once it was read so an empty start never wipes it.
   const [loaded, setLoaded] = useState(false);
-  useEffect(() => {
+  const loadHistory = () => {
     try {
       dispatch({ type: "loadHistory", history: parseHistory(localStorage.getItem(CALC_HISTORY_KEY)) });
     } catch {
       // storage blocked
     }
+  };
+  useEffect(() => {
+    loadHistory();
     setLoaded(true);
   }, []);
+  // Restored from a backup, reset, or changed in another tab.
+  useStorageChange([CALC_HISTORY_KEY], loadHistory);
   useEffect(() => {
     if (!loaded) return;
     try {

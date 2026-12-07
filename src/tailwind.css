@@ -1460,6 +1460,10 @@ h4 {
   border-color: rgb(var(--light-900) / var(--tw-border-opacity)) !important;
 }
 
+.bg-aurora-300\/20 {
+  background-color: rgb(var(--aurora-300) / 0.2) !important;
+}
+
 .bg-aurora-50 {
   --tw-bg-opacity: 1 !important;
   background-color: rgb(var(--aurora-50) / var(--tw-bg-opacity)) !important;

@@ -71,7 +71,10 @@ test("reset asks once more and clears only that tool", async ({ page }) => {
   await row.getByRole("button", { name: "Zurücksetzen" }).click();
   await row.getByRole("button", { name: "Wirklich löschen?" }).click();
 
-  // The page reloads; the list falls back to the example tasks.
+  // No reload: the list falls back to the example tasks right away.
+  await expect(dialog(page).getByRole("status")).toHaveText("Prio List zurückgesetzt.");
+  await expect(row).toContainText("3 Aufgaben, 1 erledigt");
+  await page.keyboard.press("Escape");
   await expect(activePage(page).getByText("Portfolio-Projekt aufräumen")).toBeVisible();
   await expect(activePage(page).getByText("Backup-Aufgabe")).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("weather.unit"))).toBe("F");
@@ -102,8 +105,30 @@ test("restores chosen areas from a backup file", async ({ page }) => {
   // Leave the theme as it is.
   await d.locator('[data-area="theme"]').getByRole("checkbox").uncheck();
   await d.getByRole("button", { name: "1 Bereich übernehmen" }).click();
+  await expect(d.getByRole("status")).toHaveText("Übernommen: Prio List.");
+  await page.keyboard.press("Escape");
 
   await expect(activePage(page).getByText("Backup-Aufgabe")).toBeVisible();
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+  expect(errors).toEqual([]);
+});
+
+test("changes in another tab show up without reload", async ({ context }) => {
+  const a = await context.newPage();
+  const b = await context.newPage();
+  const errors = [...collectErrors(a), ...collectErrors(b)];
+  await a.goto("/#prio-list");
+  await b.goto("/#prio-list");
+  await expect(activePage(b).getByText("Portfolio-Projekt aufräumen")).toBeVisible();
+
+  const list = activePage(a);
+  await list.getByPlaceholder("Neue Aufgabe hinzufügen…").fill("Aus dem anderen Tab");
+  await list.getByRole("button", { name: "Hinzufügen" }).click();
+  await expect(activePage(b).getByText("Aus dem anderen Tab")).toBeVisible();
+
+  // The theme follows too.
+  const wasDark = await b.evaluate(() => document.documentElement.classList.contains("dark"));
+  await a.getByRole("button", { name: "Farbschema wechseln" }).click();
+  await expect(b.locator("html")).toHaveClass(wasDark ? /^(?!.*\bdark\b)/ : /\bdark\b/);
   expect(errors).toEqual([]);
 });

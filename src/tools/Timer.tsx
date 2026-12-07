@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useStorageChange } from "@/components/utils/useStorageChange";
 import {
   COUNTDOWN_PRESETS_MIN,
   TIMER_KEY,
@@ -86,7 +87,7 @@ export default function Timer() {
 
   // Stored state is read after mount (the page is pre-rendered). A countdown
   // that ran out while the page was closed shows as done, without a beep.
-  useEffect(() => {
+  const loadStored = () => {
     let stored = initialTimerState;
     try {
       stored = parseTimerState(localStorage.getItem(TIMER_KEY));
@@ -99,8 +100,13 @@ export default function Timer() {
     }
     setState(stored);
     setNow(t);
+  };
+  useEffect(() => {
+    loadStored();
     setLoaded(true);
   }, []);
+  // Restored from a backup, reset, or started/paused in another tab.
+  useStorageChange([TIMER_KEY], loadStored);
 
   useEffect(() => {
     if (!loaded) return;

@@ -17,8 +17,12 @@ Timer, Farbschema), setzt einzelne Tools zurück (zweimal tippen) und lädt
 alles als JSON-Sicherung herunter (`playground-backup-JJJJ-MM-TT.json`).
 „Sicherung laden …“ zeigt vor dem Übernehmen pro Tool, was in der Datei steht
 und was gerade gespeichert ist; nur die angehakten Tools werden ersetzt.
+Zurücksetzen und Wiederherstellen wirken sofort, ohne Neuladen, und
+Änderungen in einem zweiten Tab (z. B. neue Aufgabe, Farbschema) erscheinen
+in den anderen offenen Tabs.
 Die Logik steht in `src/lib/backup.ts`; ein neues Tool mit gespeicherten
-Daten trägt dort seinen Bereich in `DATA_AREAS` ein.
+Daten trägt dort seinen Bereich in `DATA_AREAS` ein und liest seine Keys in
+`useStorageChange(keys, …)` (`src/components/utils/useStorageChange.ts`) neu ein.
 
 ## Tools
 

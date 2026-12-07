@@ -18,6 +18,7 @@ import {
   type DataArea,
   type StoredValues,
 } from "@/lib/backup";
+import { notifyStorageChange } from "@/components/utils/useStorageChange";
 
 const BUTTON =
   "inline-flex min-h-[40px] items-center justify-center rounded-lg border border-light-200 px-3 text-sm font-medium text-light-800 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-600 disabled:pointer-events-none disabled:opacity-40 dark:border-night-100 dark:text-snow-100 dark:hover:text-futureOrange-500 pointer-fine:min-h-[32px]";
@@ -39,12 +40,7 @@ function formatStamp(iso: string): string {
   return new Date(iso).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
 }
 
-/** The page re-reads storage on load; live updates without reload come later. */
-function reloadPage() {
-  window.location.reload();
-}
-
-type ImportState = { kind: "none" } | { kind: "error"; text: string } | { kind: "preview"; backup: Backup; areas: AreaPreview[]; chosen: string[] };
+type ImportState = { kind: "none" } | { kind: "error"; text: string } | { kind: "done"; text: string } | { kind: "preview"; backup: Backup; areas: AreaPreview[]; chosen: string[] };
 
 /**
  * "Meine Daten": what the Playground keeps in this browser, per tool, with
@@ -69,6 +65,10 @@ export default function DataDialog({ open, onClose }: { open: boolean; onClose: 
       dialog.close();
     }
   }, [open]);
+
+  // Tools react to the change in their own effects (and may store their
+  // defaults again), so read the new state after they had their turn.
+  const refreshSoon = () => setTimeout(() => setValues(readValues()), 50);
 
   const download = () => {
     const now = new Date();
@@ -99,12 +99,15 @@ export default function DataDialog({ open, onClose }: { open: boolean; onClose: 
   const applyImport = () => {
     if (importState.kind !== "preview") return;
     try {
-      applyBackup(importState.backup, importState.chosen, localStorage);
+      const changed = applyBackup(importState.backup, importState.chosen, localStorage);
+      notifyStorageChange(changed);
     } catch {
       setImportState({ kind: "error", text: "Speichern nicht möglich (Speicher voll oder gesperrt)." });
       return;
     }
-    reloadPage();
+    const labels = DATA_AREAS.filter((a) => importState.chosen.includes(a.id)).map((a) => a.label);
+    setImportState({ kind: "done", text: `Übernommen: ${labels.join(", ")}.` });
+    refreshSoon();
   };
 
   const reset = (area: DataArea) => {
@@ -114,10 +117,13 @@ export default function DataDialog({ open, onClose }: { open: boolean; onClose: 
     }
     try {
       resetArea(area, localStorage);
+      notifyStorageChange(area.keys);
     } catch {
       // storage blocked: nothing to reset
     }
-    reloadPage();
+    setConfirmReset(null);
+    setImportState({ kind: "done", text: `${area.label} zurückgesetzt.` });
+    refreshSoon();
   };
 
   const total = storedSize(values);
@@ -159,6 +165,12 @@ export default function DataDialog({ open, onClose }: { open: boolean; onClose: 
           </button>
           <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" aria-label="Sicherungsdatei" onChange={pickFile} />
         </section>
+
+        {importState.kind === "done" && (
+          <div role="status" className="rounded-lg bg-aurora-300/20 px-3 py-2 text-sm text-light-900 dark:text-snow-50">
+            {importState.text}
+          </div>
+        )}
 
         {importState.kind === "error" && (
           <div role="alert" className="rounded-lg bg-aurora-50/10 px-3 py-2 text-sm text-aurora-50 dark:text-aurora-100">

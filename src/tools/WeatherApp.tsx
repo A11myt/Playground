@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useStorageChange } from "@/components/utils/useStorageChange";
 import {
   WEATHER_STORAGE_KEY,
   WEATHER_UNIT_KEY,
@@ -93,6 +94,26 @@ export default function WeatherApp() {
     }
     if (stored) loadForecast(stored);
   }, [loadForecast]);
+
+  // Restored from a backup, reset, or changed in another tab. Only a
+  // different place triggers a new request.
+  useStorageChange([WEATHER_STORAGE_KEY, WEATHER_UNIT_KEY, WEATHER_FAVORITES_KEY], () => {
+    let stored: Place | null = null;
+    try {
+      stored = parseStoredPlace(localStorage.getItem(WEATHER_STORAGE_KEY));
+      setUnit(parseStoredUnit(localStorage.getItem(WEATHER_UNIT_KEY)));
+      setFavorites(parseStoredFavorites(localStorage.getItem(WEATHER_FAVORITES_KEY)));
+    } catch {
+      return;
+    }
+    if (stored && !(place && samePlace(place, stored) && place.name === stored.name)) loadForecast(stored);
+    else if (!stored && place) {
+      request.current?.abort();
+      setPlace(null);
+      setForecast(null);
+      setStatus({ kind: "idle" });
+    }
+  });
 
   const search = async (e: React.FormEvent) => {
     e.preventDefault();

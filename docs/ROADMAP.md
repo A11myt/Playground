@@ -42,7 +42,7 @@ beschlossen.
 
 - [x] Daten-Dialog: Übersicht pro Tool, Zurücksetzen, Sicherung als
       JSON-Datei herunterladen und mit Vorschau wiederherstellen.
-- [ ] Live-Aktualisierung: Tools übernehmen Import/Zurücksetzen und
+- [x] Live-Aktualisierung: Tools übernehmen Import/Zurücksetzen und
       Änderungen aus anderen Tabs ohne Neuladen.
 - [ ] Aufs Handy mitnehmen: Übertragungs-Link und QR-Code (Daten im
       URL-Fragment, komprimiert, ohne Server).

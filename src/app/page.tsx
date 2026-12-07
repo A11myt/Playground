@@ -14,8 +14,9 @@ import PizzaCalc from "@/tools/PizzaCalc";
 import WeatherApp from "@/tools/WeatherApp";
 import Timer from "@/tools/Timer";
 import DataDialog from "@/components/molecules/DataDialog";
+import { useStorageChange } from "@/components/utils/useStorageChange";
 import { hashForTool, toolFromHash } from "@/lib/deepLink";
-import { DARK_QUERY, applyTheme, isDarkTheme, readStoredTheme, storeTheme } from "@/lib/theme";
+import { DARK_QUERY, THEME_STORAGE_KEY, applyTheme, isDarkTheme, readStoredTheme, storeTheme } from "@/lib/theme";
 
 // Rendered by ToolPager itself (see `isOverview` below) — never mounted directly.
 const NoComponent = () => null;
@@ -89,6 +90,13 @@ export default function Home() {
     media.addEventListener("change", onSystemChange);
     return () => media.removeEventListener("change", onSystemChange);
   }, []);
+
+  // Theme restored from a backup, reset, or switched in another tab.
+  useStorageChange([THEME_STORAGE_KEY], () => {
+    const dark = isDarkTheme(readStoredTheme(), window.matchMedia(DARK_QUERY).matches);
+    applyTheme(dark);
+    setIsDarkMode(dark);
+  });
 
 
   useEffect(() => {
