@@ -1,0 +1,109 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+
+// "Meine Daten": overview, reset, backup download and restore.
+
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  page.on("pageerror", (err) => errors.push(err.message));
+  return errors;
+}
+
+const activePage = (page: Page) => page.locator('[aria-hidden="false"]');
+const dialog = (page: Page) => page.getByRole("dialog", { name: "Meine Daten" });
+
+const ITEMS = [
+  { id: 1, text: "Backup-Aufgabe", priority: 3, done: false },
+  { id: 2, text: "Erledigt", priority: 1, done: true },
+];
+
+async function seed(page: Page) {
+  await page.addInitScript((items) => {
+    // Only seed once per test, not again after the reload a reset causes.
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("prioList.items", JSON.stringify(items));
+    localStorage.setItem("weather.unit", "F");
+  }, ITEMS);
+}
+
+test("shows stored data per tool and downloads a backup", async ({ page }) => {
+  const errors = collectErrors(page);
+  await seed(page);
+  await page.goto("/#prio-list");
+  await page.getByRole("button", { name: "Meine Daten" }).click();
+
+  const d = dialog(page);
+  await expect(d).toBeVisible();
+  await expect(d.locator('[data-area="prio-list"]')).toContainText("2 Aufgaben, 1 erledigt");
+  await expect(d.locator('[data-area="weather"]')).toContainText("°F");
+  await expect(d.locator('[data-area="pizza-calc"]')).toContainText("Keine Eingaben"); // mounted tools store their (empty) defaults
+
+  // Typing in the dialog must not flip tools.
+  await page.keyboard.press("5");
+  await expect(page).toHaveURL(/#prio-list$/);
+
+  const downloadPromise = page.waitForEvent("download");
+  await d.getByRole("button", { name: "Sicherung herunterladen" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^playground-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  const backup = JSON.parse(await readFile((await download.path())!, "utf8"));
+  expect(backup).toMatchObject({ app: "playground", version: 1 });
+  expect(JSON.parse(backup.data["prioList.items"])).toEqual(ITEMS);
+  expect(backup.data["weather.unit"]).toBe("F");
+
+  await page.keyboard.press("Escape");
+  await expect(d).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("reset asks once more and clears only that tool", async ({ page }) => {
+  const errors = collectErrors(page);
+  await seed(page);
+  await page.goto("/#prio-list");
+  await expect(activePage(page).getByText("Backup-Aufgabe")).toBeVisible();
+
+  await page.getByRole("button", { name: "Meine Daten" }).click();
+  const row = dialog(page).locator('[data-area="prio-list"]');
+  await row.getByRole("button", { name: "Zurücksetzen" }).click();
+  await row.getByRole("button", { name: "Wirklich löschen?" }).click();
+
+  // The page reloads; the list falls back to the example tasks.
+  await expect(activePage(page).getByText("Portfolio-Projekt aufräumen")).toBeVisible();
+  await expect(activePage(page).getByText("Backup-Aufgabe")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("weather.unit"))).toBe("F");
+  expect(errors).toEqual([]);
+});
+
+test("restores chosen areas from a backup file", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/#prio-list");
+  await page.getByRole("button", { name: "Meine Daten" }).click();
+  const d = dialog(page);
+
+  // A foreign file is rejected with a message.
+  await d.getByLabel("Sicherungsdatei").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from('{"foo":1}') });
+  await expect(d.getByRole("alert")).toContainText("keine Playground-Sicherung");
+
+  const backup = {
+    app: "playground",
+    version: 1,
+    createdAt: "2026-12-01T09:00:00.000Z",
+    data: { "prioList.items": JSON.stringify(ITEMS), theme: "dark" },
+  };
+  await d.getByLabel("Sicherungsdatei").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(d).toContainText("Sicherung vom");
+  const prio = d.locator('[data-area="prio-list"]');
+  await expect(prio).toContainText("Sicherung: 2 Aufgaben, 1 erledigt");
+  await expect(prio.getByRole("checkbox")).toBeChecked();
+  // Leave the theme as it is.
+  await d.locator('[data-area="theme"]').getByRole("checkbox").uncheck();
+  await d.getByRole("button", { name: "1 Bereich übernehmen" }).click();
+
+  await expect(activePage(page).getByText("Backup-Aufgabe")).toBeVisible();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+  expect(errors).toEqual([]);
+});

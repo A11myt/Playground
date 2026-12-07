@@ -13,6 +13,7 @@ import Colors from "@/components/atomics/Colors";
 import PizzaCalc from "@/tools/PizzaCalc";
 import WeatherApp from "@/tools/WeatherApp";
 import Timer from "@/tools/Timer";
+import DataDialog from "@/components/molecules/DataDialog";
 import { hashForTool, toolFromHash } from "@/lib/deepLink";
 import { DARK_QUERY, applyTheme, isDarkTheme, readStoredTheme, storeTheme } from "@/lib/theme";
 
@@ -64,6 +65,7 @@ export default function Home() {
   }, [currentModal]);
 
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
 
   // The button stores an explicit choice, which then wins over the system.
   const toggleDarkMode = () => {
@@ -107,7 +109,7 @@ export default function Home() {
   return (
     <div className="flex flex-col w-full h-full">
       <div className="relative h-full w-full overflow-hidden bg-snow-100 dark:bg-night-300">
-        <Navbar color="" pages={modals.length} onClick={() => setCurrentModal(1)} toggleDarkMode={toggleDarkMode} isDarkMode={isDarkMode} />
+        <Navbar color="" pages={modals.length} onClick={() => setCurrentModal(1)} toggleDarkMode={toggleDarkMode} isDarkMode={isDarkMode} onOpenData={() => setDataOpen(true)} />
         <div className="flex h-[calc(100%-55px)] w-full flex-col sm:flex-row">
           <div className="w-full shrink-0 sm:h-full sm:w-56">
             <Dictionary activeModal={currentModal} modals={modals} openModal={setCurrentModal} />
@@ -117,6 +119,7 @@ export default function Home() {
           </div>
         </div>
       </div>
+      <DataDialog open={dataOpen} onClose={() => setDataOpen(false)} />
     </div>
   );
 }

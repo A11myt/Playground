@@ -38,6 +38,17 @@ beschlossen.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
 
+## In Arbeit: „Meine Daten“ (Draft-PR, mehrere Läufe)
+
+- [x] Daten-Dialog: Übersicht pro Tool, Zurücksetzen, Sicherung als
+      JSON-Datei herunterladen und mit Vorschau wiederherstellen.
+- [ ] Live-Aktualisierung: Tools übernehmen Import/Zurücksetzen und
+      Änderungen aus anderen Tabs ohne Neuladen.
+- [ ] Aufs Handy mitnehmen: Übertragungs-Link und QR-Code (Daten im
+      URL-Fragment, komprimiert, ohne Server).
+- [ ] Zusammenführen statt nur Ersetzen (Prio List, gemerkte Orte).
+- [ ] Erinnerung an die letzte Sicherung, Doku und Abschluss.
+
 ## Erledigt (2026-12-07)
 
 - Prio List: optionales Fälligkeitsdatum (`due` als `YYYY-MM-DD` im

@@ -865,6 +865,10 @@ h4 {
   margin: 0.5rem !important;
 }
 
+.m-auto {
+  margin: auto !important;
+}
+
 .-mx-1 {
   margin-left: -0.25rem !important;
   margin-right: -0.25rem !important;
@@ -944,6 +948,10 @@ h4 {
 
 .flex {
   display: flex !important;
+}
+
+.inline-flex {
+  display: inline-flex !important;
 }
 
 .grid {
@@ -1038,6 +1046,10 @@ h4 {
   max-height: 7rem !important;
 }
 
+.max-h-\[calc\(100dvh-2rem\)\] {
+  max-height: calc(100dvh - 2rem) !important;
+}
+
 .min-h-0 {
   min-height: 0px !important;
 }
@@ -1122,6 +1134,10 @@ h4 {
   width: min(280px,72vw) !important;
 }
 
+.w-\[min\(36rem\2c calc\(100vw-2rem\)\)\] {
+  width: min(36rem,calc(100vw - 2rem)) !important;
+}
+
 .w-full {
   width: 100% !important;
 }
@@ -1192,6 +1208,10 @@ h4 {
 
 .cursor-grabbing {
   cursor: grabbing !important;
+}
+
+.cursor-pointer {
+  cursor: pointer !important;
 }
 
 .touch-none {
@@ -1266,6 +1286,10 @@ h4 {
 
 .items-baseline {
   align-items: baseline !important;
+}
+
+.justify-end {
+  justify-content: flex-end !important;
 }
 
 .justify-center {
@@ -1397,6 +1421,11 @@ h4 {
   border-right-width: 1px !important;
 }
 
+.border-aurora-50 {
+  --tw-border-opacity: 1 !important;
+  border-color: rgb(var(--aurora-50) / var(--tw-border-opacity)) !important;
+}
+
 .border-futureOrange-500 {
   --tw-border-opacity: 1 !important;
   border-color: rgb(var(--futureOrange-500) / var(--tw-border-opacity)) !important;
@@ -1429,6 +1458,15 @@ h4 {
 .border-light-900 {
   --tw-border-opacity: 1 !important;
   border-color: rgb(var(--light-900) / var(--tw-border-opacity)) !important;
+}
+
+.bg-aurora-50 {
+  --tw-bg-opacity: 1 !important;
+  background-color: rgb(var(--aurora-50) / var(--tw-bg-opacity)) !important;
+}
+
+.bg-aurora-50\/10 {
+  background-color: rgb(var(--aurora-50) / 0.1) !important;
 }
 
 .bg-black {
@@ -1520,6 +1558,10 @@ h4 {
 .bg-yellow-300 {
   --tw-bg-opacity: 1 !important;
   background-color: rgb(253 224 71 / var(--tw-bg-opacity)) !important;
+}
+
+.p-0 {
+  padding: 0px !important;
 }
 
 .p-1 {
@@ -1858,6 +1900,10 @@ h4 {
   text-decoration-line: line-through !important;
 }
 
+.accent-futureOrange-500 {
+  accent-color: rgb(var(--futureOrange-500) / 1) !important;
+}
+
 .opacity-60 {
   opacity: 0.6 !important;
 }
@@ -1883,6 +1929,12 @@ h4 {
 .shadow-sm {
   --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05) !important;
   --tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color) !important;
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow) !important;
+}
+
+.shadow-xl {
+  --tw-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1) !important;
+  --tw-shadow-colored: 0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color) !important;
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow) !important;
 }
 
@@ -2156,6 +2208,10 @@ p {
   color: rgb(var(--light-400) / var(--tw-text-opacity)) !important;
 }
 
+.backdrop\:bg-night-300\/60::backdrop {
+  background-color: rgb(var(--night-300) / 0.6) !important;
+}
+
 .last\:border-b-0:last-child {
   border-bottom-width: 0px !important;
 }
@@ -2210,6 +2266,11 @@ p {
   color: rgb(var(--futureOrange-500) / var(--tw-text-opacity)) !important;
 }
 
+.hover\:text-futureOrange-600:hover {
+  --tw-text-opacity: 1 !important;
+  color: rgb(var(--futureOrange-600) / var(--tw-text-opacity)) !important;
+}
+
 .hover\:text-light-700:hover {
   --tw-text-opacity: 1 !important;
   color: rgb(var(--light-700) / var(--tw-text-opacity)) !important;
@@ -2217,6 +2278,10 @@ p {
 
 .hover\:opacity-80:hover {
   opacity: 0.8 !important;
+}
+
+.hover\:opacity-90:hover {
+  opacity: 0.9 !important;
 }
 
 .focus\:border-futureOrange-500:focus {
@@ -2357,6 +2422,10 @@ p {
 
   .pointer-fine\:min-h-0 {
     min-height: 0px !important;
+  }
+
+  .pointer-fine\:min-h-\[32px\] {
+    min-height: 32px !important;
   }
 
   .pointer-fine\:w-5 {
@@ -2519,6 +2588,11 @@ p {
 :is(.dark .dark\:hover\:bg-night-50:hover) {
   --tw-bg-opacity: 1 !important;
   background-color: rgb(var(--night-50) / var(--tw-bg-opacity)) !important;
+}
+
+:is(.dark .dark\:hover\:text-futureOrange-500:hover) {
+  --tw-text-opacity: 1 !important;
+  color: rgb(var(--futureOrange-500) / var(--tw-text-opacity)) !important;
 }
 
 :is(.dark .dark\:hover\:text-snow-50:hover) {

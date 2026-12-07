@@ -11,6 +11,15 @@ Am Handy lässt sich der Playground als App auf den Startbildschirm legen
 („Zum Home-Bildschirm“ bzw. „App installieren“): eigenes Icon, Vollbild,
 Abstände für Notch und Home-Leiste. Kein Service Worker, also kein Offline-Modus.
 
+**Meine Daten** (Knopf mit dem Datenbank-Symbol oben rechts): zeigt, was die
+Tools in diesem Browser gespeichert haben (Aufgaben, Rechner-Verlauf, Orte,
+Timer, Farbschema), setzt einzelne Tools zurück (zweimal tippen) und lädt
+alles als JSON-Sicherung herunter (`playground-backup-JJJJ-MM-TT.json`).
+„Sicherung laden …“ zeigt vor dem Übernehmen pro Tool, was in der Datei steht
+und was gerade gespeichert ist; nur die angehakten Tools werden ersetzt.
+Die Logik steht in `src/lib/backup.ts`; ein neues Tool mit gespeicherten
+Daten trägt dort seinen Bereich in `DATA_AREAS` ein.
+
 ## Tools
 
 | # | Tool | Was es macht |

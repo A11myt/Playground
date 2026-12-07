@@ -1,0 +1,267 @@
+"use client";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  DATA_AREAS,
+  applyBackup,
+  areaValues,
+  backupFileName,
+  createBackup,
+  formatSize,
+  hasData,
+  parseBackup,
+  readStoredValues,
+  resetArea,
+  serializeBackup,
+  storedSize,
+  type AreaPreview,
+  type Backup,
+  type DataArea,
+  type StoredValues,
+} from "@/lib/backup";
+
+const BUTTON =
+  "inline-flex min-h-[40px] items-center justify-center rounded-lg border border-light-200 px-3 text-sm font-medium text-light-800 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-600 disabled:pointer-events-none disabled:opacity-40 dark:border-night-100 dark:text-snow-100 dark:hover:text-futureOrange-500 pointer-fine:min-h-[32px]";
+const DANGER =
+  "inline-flex min-h-[40px] items-center justify-center rounded-lg border border-aurora-50 bg-aurora-50 px-3 text-sm font-semibold text-white transition-colors hover:opacity-90 pointer-fine:min-h-[32px]";
+const PRIMARY =
+  "inline-flex min-h-[40px] items-center justify-center rounded-lg bg-futureOrange-500 px-3 text-sm font-semibold text-white transition-colors hover:bg-futureOrange-600 disabled:pointer-events-none disabled:opacity-40 pointer-fine:min-h-[32px]";
+
+function readValues(): StoredValues {
+  try {
+    return readStoredValues(localStorage);
+  } catch {
+    return {}; // storage blocked
+  }
+}
+
+function formatStamp(iso: string): string {
+  if (!iso) return "unbekanntem Datum";
+  return new Date(iso).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** The page re-reads storage on load; live updates without reload come later. */
+function reloadPage() {
+  window.location.reload();
+}
+
+type ImportState = { kind: "none" } | { kind: "error"; text: string } | { kind: "preview"; backup: Backup; areas: AreaPreview[]; chosen: string[] };
+
+/**
+ * "Meine Daten": what the Playground keeps in this browser, per tool, with
+ * reset, download as a backup file and restore from one.
+ */
+export default function DataDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [values, setValues] = useState<StoredValues>({});
+  const [confirmReset, setConfirmReset] = useState<string | null>(null);
+  const [importState, setImportState] = useState<ImportState>({ kind: "none" });
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      setValues(readValues());
+      setConfirmReset(null);
+      setImportState({ kind: "none" });
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  const download = () => {
+    const now = new Date();
+    const blob = new Blob([serializeBackup(createBackup(values, now))], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = backupFileName(now);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const pickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // the same file can be picked again
+    if (!file) return;
+    const parsed = parseBackup(await file.text());
+    if (!parsed.ok) {
+      setImportState({ kind: "error", text: parsed.error });
+      return;
+    }
+    const chosen = parsed.areas.filter((p) => Object.keys(p.values).length > 0).map((p) => p.area.id);
+    setImportState({ kind: "preview", backup: parsed.backup, areas: parsed.areas, chosen });
+  };
+
+  const applyImport = () => {
+    if (importState.kind !== "preview") return;
+    try {
+      applyBackup(importState.backup, importState.chosen, localStorage);
+    } catch {
+      setImportState({ kind: "error", text: "Speichern nicht möglich (Speicher voll oder gesperrt)." });
+      return;
+    }
+    reloadPage();
+  };
+
+  const reset = (area: DataArea) => {
+    if (confirmReset !== area.id) {
+      setConfirmReset(area.id);
+      return;
+    }
+    try {
+      resetArea(area, localStorage);
+    } catch {
+      // storage blocked: nothing to reset
+    }
+    reloadPage();
+  };
+
+  const total = storedSize(values);
+  const anyData = Object.keys(values).length > 0;
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="data-dialog-title"
+      onClose={onClose}
+      // Keys typed here must not flip tools (ToolPager listens on window).
+      onKeyDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose(); // click on the backdrop
+      }}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] overflow-auto rounded-2xl border border-light-200 bg-snow-50 p-0 text-light-900 shadow-xl backdrop:bg-night-300/60 dark:border-night-100 dark:bg-night-200 dark:text-snow-50"
+    >
+      <div className="flex flex-col gap-4 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="data-dialog-title" className="text-lg font-bold">
+              Meine Daten
+            </h2>
+            <div className="mt-1 text-sm text-light-500 dark:text-snow-300">
+              Alles bleibt nur in diesem Browser auf diesem Gerät ({formatSize(total)}). Eine Sicherung nimmt es mit.
+            </div>
+          </div>
+          <button type="button" aria-label="Schließen" onClick={onClose} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-light-500 hover:bg-light-100 hover:text-futureOrange-500 dark:text-snow-100 dark:hover:bg-night-100">
+            ✕
+          </button>
+        </div>
+
+        <section aria-label="Sicherung" className="flex flex-wrap gap-2">
+          <button type="button" className={PRIMARY} onClick={download} disabled={!anyData}>
+            Sicherung herunterladen
+          </button>
+          <button type="button" className={BUTTON} onClick={() => fileInput.current?.click()}>
+            Sicherung laden …
+          </button>
+          <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" aria-label="Sicherungsdatei" onChange={pickFile} />
+        </section>
+
+        {importState.kind === "error" && (
+          <div role="alert" className="rounded-lg bg-aurora-50/10 px-3 py-2 text-sm text-aurora-50 dark:text-aurora-100">
+            {importState.text}
+          </div>
+        )}
+
+        {importState.kind === "preview" ? (
+          <ImportPreview
+            state={importState}
+            current={values}
+            onToggle={(id) =>
+              setImportState({
+                ...importState,
+                chosen: importState.chosen.includes(id) ? importState.chosen.filter((c) => c !== id) : [...importState.chosen, id],
+              })
+            }
+            onApply={applyImport}
+            onCancel={() => setImportState({ kind: "none" })}
+          />
+        ) : (
+          <ul aria-label="Gespeicherte Daten" className="flex flex-col divide-y divide-light-200 rounded-xl border border-light-200 dark:divide-night-100 dark:border-night-100">
+            {DATA_AREAS.map((area) => {
+              const own = areaValues(area, values);
+              const filled = hasData(area, values);
+              return (
+                <li key={area.id} data-area={area.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold">{area.label}</div>
+                    <div className="truncate text-xs text-light-500 dark:text-snow-300">
+                      {filled ? `${area.summarize(values)} · ${formatSize(storedSize(own))}` : "Nichts gespeichert"}
+                    </div>
+                  </div>
+                  {filled && (
+                    <button
+                      type="button"
+                      onClick={() => reset(area)}
+                      onBlur={() => setConfirmReset((c) => (c === area.id ? null : c))}
+                      className={confirmReset === area.id ? DANGER : BUTTON}
+                    >
+                      {confirmReset === area.id ? "Wirklich löschen?" : "Zurücksetzen"}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </dialog>
+  );
+}
+
+function ImportPreview({
+  state,
+  current,
+  onToggle,
+  onApply,
+  onCancel,
+}: {
+  state: Extract<ImportState, { kind: "preview" }>;
+  current: StoredValues;
+  onToggle: (id: string) => void;
+  onApply: () => void;
+  onCancel: () => void;
+}) {
+  const count = state.chosen.length;
+  return (
+    <section aria-label="Sicherung wiederherstellen" className="flex flex-col gap-3">
+      <div className="text-sm">
+        Sicherung vom <strong>{formatStamp(state.backup.createdAt)}</strong>. Gewählte Bereiche werden <strong>ersetzt</strong>, die anderen bleiben, wie sie sind.
+      </div>
+      <ul className="flex flex-col divide-y divide-light-200 rounded-xl border border-light-200 dark:divide-night-100 dark:border-night-100">
+        {state.areas.map(({ area, values, invalidKeys }) => {
+          const inBackup = Object.keys(values).length > 0;
+          const checked = state.chosen.includes(area.id);
+          return (
+            <li key={area.id} data-area={area.id}>
+              <label className="flex cursor-pointer items-start gap-3 px-3 py-2">
+                <input type="checkbox" checked={checked} onChange={() => onToggle(area.id)} className="mt-1 h-5 w-5 shrink-0 accent-futureOrange-500" />
+                <span className="min-w-0 text-sm">
+                  <span className="font-semibold">{area.label}</span>
+                  <span className="block text-xs text-light-500 dark:text-snow-300">
+                    Sicherung: {inBackup ? area.summarize(values) : "leer"}
+                    {" · "}jetzt: {hasData(area, current) ? area.summarize(current) : "leer"}
+                  </span>
+                  {invalidKeys.length > 0 && (
+                    <span className="block text-xs text-aurora-50 dark:text-aurora-100">Teile davon sind beschädigt und werden übersprungen.</span>
+                  )}
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" className={BUTTON} onClick={onCancel}>
+          Abbrechen
+        </button>
+        <button type="button" className={PRIMARY} onClick={onApply} disabled={count === 0}>
+          {count === 1 ? "1 Bereich übernehmen" : `${count} Bereiche übernehmen`}
+        </button>
+      </div>
+    </section>
+  );
+}
