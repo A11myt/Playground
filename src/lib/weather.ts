@@ -226,3 +226,22 @@ export function parseStoredFavorites(raw: string | null): Place[] {
   }
   return places.slice(-MAX_FAVORITES);
 }
+
+/**
+ * Saved places of this device first, then the other device's ones that are
+ * new here, up to MAX_FAVORITES. `skipped` counts new places that did not fit.
+ */
+export function mergeFavorites(current: Place[], incoming: Place[]): { places: Place[]; added: number; skipped: number } {
+  const places = [...current];
+  let added = 0;
+  let skipped = 0;
+  for (const place of incoming) {
+    if (isFavorite(places, place)) continue;
+    if (places.length >= MAX_FAVORITES) skipped++;
+    else {
+      places.push(place);
+      added++;
+    }
+  }
+  return { places, added, skipped };
+}

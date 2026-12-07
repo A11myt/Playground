@@ -3,13 +3,15 @@
 // tested; the dialog in src/components/molecules/DataDialog.tsx uses it.
 import { CALC_HISTORY_KEY, parseHistory } from "./calculatorHistory";
 import { PIZZA_STORAGE_KEY, parseStoredOffers, EMPTY_PIZZA } from "./pizza";
-import { PRIO_STORAGE_KEY, parsePrioItems } from "./prioList";
+import { PRIO_STORAGE_KEY, mergePrioItems, parsePrioItems, serializePrioItems } from "./prioList";
 import { THEME_STORAGE_KEY, parseStoredTheme } from "./theme";
 import { TIMER_KEY, formatDuration, parseTimerState } from "./timer";
 import {
   WEATHER_FAVORITES_KEY,
   WEATHER_STORAGE_KEY,
   WEATHER_UNIT_KEY,
+  MAX_FAVORITES,
+  mergeFavorites,
   parseStoredFavorites,
   parseStoredPlace,
   parseStoredUnit,
@@ -28,6 +30,18 @@ export interface DataArea {
   isValid: (key: string, raw: string) => boolean;
   /** Short German summary of what is stored, e.g. "5 Aufgaben, 2 erledigt". */
   summarize: (values: StoredValues) => string;
+  /**
+   * Optional "Zusammenführen": combines this device's values with a backup's
+   * instead of replacing them. Returns the values to write (keys left out stay
+   * as they are) and a short German description of what changes.
+   */
+  merge?: (current: StoredValues, incoming: StoredValues) => MergeResult;
+}
+
+export interface MergeResult {
+  values: StoredValues;
+  /** E.g. "2 neue Aufgaben, 1 als erledigt übernommen" or "Nichts Neues". */
+  summary: string;
 }
 
 const isJson = (raw: string): boolean => {
@@ -52,6 +66,16 @@ export const DATA_AREAS: readonly DataArea[] = [
       const items = parsePrioItems(values[PRIO_STORAGE_KEY] ?? null) ?? [];
       const done = items.filter((i) => i.done).length;
       return done ? `${plural(items.length, "Aufgabe", "Aufgaben")}, ${done} erledigt` : plural(items.length, "Aufgabe", "Aufgaben");
+    },
+    merge: (current, incoming): MergeResult => {
+      const theirs = parsePrioItems(incoming[PRIO_STORAGE_KEY] ?? null);
+      if (theirs === null) return { values: {}, summary: "Nichts Neues" };
+      const mine = parsePrioItems(current[PRIO_STORAGE_KEY] ?? null) ?? [];
+      const { items, added, updated } = mergePrioItems(mine, theirs);
+      const parts: string[] = [];
+      if (added) parts.push(plural(added, "neue Aufgabe", "neue Aufgaben"));
+      if (updated) parts.push(`${plural(updated, "Aufgabe", "Aufgaben")} ergänzt (erledigt/fällig)`);
+      return { values: { [PRIO_STORAGE_KEY]: serializePrioItems(items) }, summary: parts.join(", ") || "Nichts Neues" };
     },
   },
   {
@@ -91,6 +115,28 @@ export const DATA_AREAS: readonly DataArea[] = [
       if (favorites.length) parts.push(`${plural(favorites.length, "gemerkter Ort", "gemerkte Orte")}`);
       if (values[WEATHER_UNIT_KEY] !== undefined) parts.push(`°${parseStoredUnit(values[WEATHER_UNIT_KEY])}`);
       return parts.join(", ");
+    },
+    // Saved places are combined; the current place and the unit stay as they
+    // are here, unless this device has none yet.
+    merge: (current, incoming) => {
+      const values: StoredValues = {};
+      const parts: string[] = [];
+      for (const key of [WEATHER_STORAGE_KEY, WEATHER_UNIT_KEY]) {
+        if (current[key] === undefined && incoming[key] !== undefined) {
+          values[key] = incoming[key];
+          if (key === WEATHER_STORAGE_KEY) parts.push(`Ort ${parseStoredPlace(incoming[key])?.name ?? ""}`.trim());
+        }
+      }
+      if (incoming[WEATHER_FAVORITES_KEY] !== undefined) {
+        const mine = parseStoredFavorites(current[WEATHER_FAVORITES_KEY] ?? null);
+        const { places, added, skipped } = mergeFavorites(mine, parseStoredFavorites(incoming[WEATHER_FAVORITES_KEY]));
+        if (added) {
+          values[WEATHER_FAVORITES_KEY] = JSON.stringify(places);
+          parts.push(plural(added, "neuer gemerkter Ort", "neue gemerkte Orte"));
+        }
+        if (skipped) parts.push(`${skipped} ${skipped === 1 ? "passt" : "passen"} nicht mehr (max. ${MAX_FAVORITES})`);
+      }
+      return { values, summary: parts.join(", ") || "Nichts Neues" };
     },
   },
   {
@@ -241,18 +287,37 @@ export function parseBackup(text: string): ParsedBackup {
   return { ok: true, backup: { app: BACKUP_APP, version: v.version, createdAt, data: clean }, areas };
 }
 
+export const canMerge = (area: DataArea): boolean => area.merge !== undefined;
+
+/** What merging the backup's values of `area` into `current` would change. */
+export function previewMerge(area: DataArea, backup: Backup, current: StoredValues): MergeResult | null {
+  if (!area.merge) return null;
+  return area.merge(areaValues(area, current), areaValues(area, backup.data));
+}
+
 /**
- * Replaces the chosen areas with the backup's content. An area that was empty
- * in the backup ends up empty here too; areas not chosen stay untouched.
+ * Takes the chosen areas from the backup. Normally they are replaced: an area
+ * that was empty in the backup ends up empty here too. Areas in `mergeIds`
+ * that support it are merged instead (nothing here gets lost). Areas not
+ * chosen stay untouched. Returns the keys that were written or removed.
  */
 export function applyBackup(
   backup: Backup,
   areaIds: readonly string[],
-  storage: Pick<Storage, "setItem" | "removeItem">
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem">,
+  mergeIds: readonly string[] = []
 ): string[] {
   const changed: string[] = [];
   for (const area of DATA_AREAS) {
     if (!areaIds.includes(area.id)) continue;
+    const merged = mergeIds.includes(area.id) ? previewMerge(area, backup, readStoredValues(storage)) : null;
+    if (merged) {
+      for (const [key, value] of Object.entries(merged.values)) {
+        storage.setItem(key, value);
+        changed.push(key);
+      }
+      continue;
+    }
     for (const key of area.keys) {
       const value = backup.data[key];
       if (value === undefined) storage.removeItem(key);

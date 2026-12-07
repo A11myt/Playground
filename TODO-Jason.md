@@ -91,8 +91,9 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
 - [ ] **„Meine Daten“ ausprobieren** (Draft-PR #14, wird über mehrere Läufe
       fertig): Datenbank-Symbol oben rechts. Am Handy „Sicherung
       herunterladen“ und „Sicherung laden …“ testen (getestet nur in
-      Chromium/Playwright). Offene Fragen im PR: Import standardmäßig
-      ersetzen oder zusammenführen? Echte Synchronisation über einen Server
+      Chromium/Playwright). Offene Fragen im PR: Prio List und gemerkte
+      Orte werden beim Import jetzt standardmäßig **zusammengeführt** (Annahme,
+      per Knopf auf „Ersetzen“ umschaltbar). Passt das als Standard? Echte Synchronisation über einen Server
       (z. B. Homelab) später interessant?
       **QR-Code mit echtem Handy scannen:** „Aufs Handy mitnehmen“ am
       Desktop, Code mit der Handy-Kamera scannen. Der QR-Encoder ist eigener

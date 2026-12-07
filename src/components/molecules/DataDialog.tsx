@@ -5,10 +5,12 @@ import {
   applyBackup,
   areaValues,
   backupFileName,
+  canMerge,
   createBackup,
   formatSize,
   hasData,
   parseBackup,
+  previewMerge,
   readStoredValues,
   resetArea,
   serializeBackup,
@@ -47,14 +49,24 @@ type ImportState =
   | { kind: "none" }
   | { kind: "error"; text: string }
   | { kind: "done"; text: string }
-  | { kind: "preview"; backup: Backup; areas: AreaPreview[]; chosen: string[]; source: ImportSource };
+  | {
+      kind: "preview";
+      backup: Backup;
+      areas: AreaPreview[];
+      chosen: string[];
+      /** Chosen areas that are merged instead of replaced (only those that can). */
+      merge: string[];
+      source: ImportSource;
+    };
 
 /** Preview of a backup's text (from a file or a transfer link), or the reason it can't be read. */
 function previewOf(text: string, source: ImportSource): ImportState {
   const parsed = parseBackup(text);
   if (!parsed.ok) return { kind: "error", text: parsed.error };
   const chosen = parsed.areas.filter((p) => Object.keys(p.values).length > 0).map((p) => p.area.id);
-  return { kind: "preview", backup: parsed.backup, areas: parsed.areas, chosen, source };
+  // Merging is the default where a tool supports it: nothing here gets lost.
+  const merge = DATA_AREAS.filter(canMerge).map((a) => a.id);
+  return { kind: "preview", backup: parsed.backup, areas: parsed.areas, chosen, merge, source };
 }
 
 type TransferState = { link: string; qr: QrCode | null; copied: boolean } | null;
@@ -157,13 +169,15 @@ export default function DataDialog({
   const applyImport = () => {
     if (importState.kind !== "preview") return;
     try {
-      const changed = applyBackup(importState.backup, importState.chosen, localStorage);
+      const changed = applyBackup(importState.backup, importState.chosen, localStorage, importState.merge);
       notifyStorageChange(changed);
     } catch {
       setImportState({ kind: "error", text: "Speichern nicht möglich (Speicher voll oder gesperrt)." });
       return;
     }
-    const labels = DATA_AREAS.filter((a) => importState.chosen.includes(a.id)).map((a) => a.label);
+    const labels = DATA_AREAS.filter((a) => importState.chosen.includes(a.id)).map((a) =>
+      canMerge(a) && importState.merge.includes(a.id) ? `${a.label} (zusammengeführt)` : a.label
+    );
     setImportState({ kind: "done", text: `Übernommen: ${labels.join(", ")}.` });
     refreshSoon();
   };
@@ -258,6 +272,12 @@ export default function DataDialog({
                 chosen: importState.chosen.includes(id) ? importState.chosen.filter((c) => c !== id) : [...importState.chosen, id],
               })
             }
+            onMode={(id, merge) =>
+              setImportState({
+                ...importState,
+                merge: merge ? [...importState.merge.filter((m) => m !== id), id] : importState.merge.filter((m) => m !== id),
+              })
+            }
             onApply={applyImport}
             onCancel={() => setImportState({ kind: "none" })}
           />
@@ -298,12 +318,14 @@ function ImportPreview({
   state,
   current,
   onToggle,
+  onMode,
   onApply,
   onCancel,
 }: {
   state: Extract<ImportState, { kind: "preview" }>;
   current: StoredValues;
   onToggle: (id: string) => void;
+  onMode: (id: string, merge: boolean) => void;
   onApply: () => void;
   onCancel: () => void;
 }) {
@@ -311,12 +333,15 @@ function ImportPreview({
   return (
     <section aria-label="Sicherung wiederherstellen" className="flex flex-col gap-3">
       <div className="text-sm">
-        {state.source === "link" ? "Übertragungs-Link" : "Sicherung"} vom <strong>{formatStamp(state.backup.createdAt)}</strong>. Gewählte Bereiche werden <strong>ersetzt</strong>, die anderen bleiben, wie sie sind.
+        {state.source === "link" ? "Übertragungs-Link" : "Sicherung"} vom <strong>{formatStamp(state.backup.createdAt)}</strong>. Gewählte Bereiche werden <strong>ersetzt</strong>, die anderen bleiben, wie sie sind. Prio List und gemerkte Orte werden
+        standardmäßig <strong>zusammengeführt</strong>: Neues kommt dazu, hier geht nichts verloren.
       </div>
       <ul className="flex flex-col divide-y divide-light-200 rounded-xl border border-light-200 dark:divide-night-100 dark:border-night-100">
         {state.areas.map(({ area, values, invalidKeys }) => {
           const inBackup = Object.keys(values).length > 0;
           const checked = state.chosen.includes(area.id);
+          const merging = checked && canMerge(area) && state.merge.includes(area.id);
+          const merged = merging ? previewMerge(area, state.backup, current) : null;
           return (
             <li key={area.id} data-area={area.id}>
               <label className="flex cursor-pointer items-start gap-3 px-3 py-2">
@@ -327,11 +352,38 @@ function ImportPreview({
                     Sicherung: {inBackup ? area.summarize(values) : "leer"}
                     {" · "}jetzt: {hasData(area, current) ? area.summarize(current) : "leer"}
                   </span>
+                  {merged && <span className="block text-xs font-medium text-light-800 dark:text-snow-100">Zusammenführen: {merged.summary}</span>}
                   {invalidKeys.length > 0 && (
                     <span className="block text-xs text-aurora-50 dark:text-aurora-100">Teile davon sind beschädigt und werden übersprungen.</span>
                   )}
                 </span>
               </label>
+              {checked && canMerge(area) && (
+                <div role="radiogroup" aria-label={`${area.label}: Art der Übernahme`} className="flex gap-1 px-3 pb-2 pl-11">
+                  {[
+                    { merge: true, label: "Zusammenführen" },
+                    { merge: false, label: "Ersetzen" },
+                  ].map((option) => {
+                    const active = option.merge === merging;
+                    return (
+                      <button
+                        key={option.label}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => onMode(area.id, option.merge)}
+                        className={`min-h-[40px] rounded-lg border px-3 text-xs font-semibold transition-colors pointer-fine:min-h-[28px] ${
+                          active
+                            ? "border-futureOrange-500 bg-futureOrange-500/10 text-futureOrange-600 dark:text-futureOrange-500"
+                            : "border-light-200 text-light-600 hover:border-futureOrange-500 dark:border-night-100 dark:text-snow-200"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </li>
           );
         })}

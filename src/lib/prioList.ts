@@ -230,3 +230,53 @@ export function setPrioDue(items: PrioItem[], id: number, due: string | undefine
 export function countOverdue(items: PrioItem[], today: string): number {
   return items.filter((item) => !item.done && item.due !== undefined && daysUntil(item.due, today) < 0).length;
 }
+
+// --- Merging lists from two devices ----------------------------------------
+
+/** Tasks count as the same if their text matches (case and spacing ignored). */
+export function prioMatchKey(text: string): string {
+  return text.trim().replace(/\s+/g, " ").toLocaleLowerCase("de-DE");
+}
+
+export interface PrioMergeResult {
+  items: PrioItem[];
+  /** Tasks from `incoming` that were new here (appended at the end). */
+  added: number;
+  /** Tasks that already existed here and got something from `incoming` (done, due date). */
+  updated: number;
+}
+
+/**
+ * Brings tasks from another device into this list without losing any here.
+ * Same task (see `prioMatchKey`): this device's version stays, but it counts as
+ * done if it is done on either side, and gets the other due date if it has none.
+ * New tasks are appended in their order, with fresh ids. Each task matches at
+ * most once, so two equal tasks on one side stay two.
+ */
+export function mergePrioItems(current: PrioItem[], incoming: PrioItem[]): PrioMergeResult {
+  const items = [...current];
+  const free = new Map<string, number[]>();
+  current.forEach((item, index) => {
+    const key = prioMatchKey(item.text);
+    free.set(key, [...(free.get(key) ?? []), index]);
+  });
+  let added = 0;
+  let updated = 0;
+  for (const other of incoming) {
+    const index = free.get(prioMatchKey(other.text))?.shift();
+    if (index === undefined) {
+      const { id: _id, ...rest } = other;
+      items.push({ ...rest, id: nextPrioId(items) });
+      added++;
+      continue;
+    }
+    const mine = items[index];
+    const done = mine.done || other.done;
+    const due = mine.due ?? other.due;
+    if (done !== mine.done || due !== mine.due) {
+      items[index] = due === undefined ? { ...mine, done } : { ...mine, done, due };
+      updated++;
+    }
+  }
+  return { items, added, updated };
+}

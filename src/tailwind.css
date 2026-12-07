@@ -1514,6 +1514,10 @@ h4 {
   background-color: rgb(var(--futureOrange-500) / var(--tw-bg-opacity)) !important;
 }
 
+.bg-futureOrange-500\/10 {
+  background-color: rgb(var(--futureOrange-500) / 0.1) !important;
+}
+
 .bg-green-300 {
   --tw-bg-opacity: 1 !important;
   background-color: rgb(134 239 172 / var(--tw-bg-opacity)) !important;
@@ -1678,6 +1682,10 @@ h4 {
   padding-bottom: 0.25rem !important;
 }
 
+.pb-2 {
+  padding-bottom: 0.5rem !important;
+}
+
 .pb-\[env\(safe-area-inset-bottom\)\] {
   padding-bottom: env(safe-area-inset-bottom) !important;
 }
@@ -1688,6 +1696,10 @@ h4 {
 
 .pl-10 {
   padding-left: 2.5rem !important;
+}
+
+.pl-11 {
+  padding-left: 2.75rem !important;
 }
 
 .pl-2 {
@@ -1900,6 +1912,11 @@ h4 {
 .text-light-950 {
   --tw-text-opacity: 1 !important;
   color: rgb(var(--light-950) / var(--tw-text-opacity)) !important;
+}
+
+.text-snow-100 {
+  --tw-text-opacity: 1 !important;
+  color: rgb(var(--snow-100) / var(--tw-text-opacity)) !important;
 }
 
 .text-snow-300 {
@@ -2447,6 +2464,10 @@ p {
 
   .pointer-fine\:min-h-0 {
     min-height: 0px !important;
+  }
+
+  .pointer-fine\:min-h-\[28px\] {
+    min-height: 28px !important;
   }
 
   .pointer-fine\:min-h-\[32px\] {

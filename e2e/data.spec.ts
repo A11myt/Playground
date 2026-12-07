@@ -102,6 +102,10 @@ test("restores chosen areas from a backup file", async ({ page }) => {
   const prio = d.locator('[data-area="prio-list"]');
   await expect(prio).toContainText("Sicherung: 2 Aufgaben, 1 erledigt");
   await expect(prio.getByRole("checkbox")).toBeChecked();
+  // Merging is preselected for the task list; this test replaces it.
+  await expect(prio.getByRole("radio", { name: "Zusammenführen" })).toHaveAttribute("aria-checked", "true");
+  await prio.getByRole("radio", { name: "Ersetzen" }).click();
+  await expect(prio.getByRole("radio", { name: "Ersetzen" })).toHaveAttribute("aria-checked", "true");
   // Leave the theme as it is.
   await d.locator('[data-area="theme"]').getByRole("checkbox").uncheck();
   await d.getByRole("button", { name: "1 Bereich übernehmen" }).click();
@@ -109,7 +113,54 @@ test("restores chosen areas from a backup file", async ({ page }) => {
   await page.keyboard.press("Escape");
 
   await expect(activePage(page).getByText("Backup-Aufgabe")).toBeVisible();
+  await expect(activePage(page).getByText("Portfolio-Projekt aufräumen")).toHaveCount(0); // replaced
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+  expect(errors).toEqual([]);
+});
+
+test("merges tasks and saved places instead of replacing them", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("prioList.items", JSON.stringify([{ id: 1, text: "Nur am Desktop", priority: 2, done: false }, { id: 2, text: "Zahnarzt", priority: 3, done: false }]));
+    localStorage.setItem("weather.favorites", JSON.stringify([{ name: "Berlin", detail: "", latitude: 52.52, longitude: 13.4 }]));
+  });
+  await page.goto("/#prio-list");
+  await page.getByRole("button", { name: "Meine Daten" }).click();
+  const d = dialog(page);
+  const backup = {
+    app: "playground",
+    version: 1,
+    createdAt: "2026-12-06T18:00:00.000Z",
+    data: {
+      "prioList.items": JSON.stringify([
+        { id: 1, text: "Vom Handy", priority: 1, done: false },
+        { id: 2, text: "zahnarzt", priority: 3, done: true },
+      ]),
+      "weather.favorites": JSON.stringify([{ name: "Köln", detail: "", latitude: 50.94, longitude: 6.96 }]),
+    },
+  };
+  await d.getByLabel("Sicherungsdatei").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(d.locator('[data-area="prio-list"]')).toContainText("Zusammenführen: 1 neue Aufgabe, 1 Aufgabe ergänzt (erledigt/fällig)");
+  await expect(d.locator('[data-area="weather"]')).toContainText("Zusammenführen: 1 neuer gemerkter Ort");
+  await d.getByRole("button", { name: "2 Bereiche übernehmen" }).click();
+  await expect(d.getByRole("status")).toHaveText("Übernommen: Prio List (zusammengeführt), Weather (zusammengeführt).");
+  await page.keyboard.press("Escape");
+
+  const list = activePage(page);
+  await expect(list.getByText("Nur am Desktop")).toBeVisible();
+  await expect(list.getByText("Vom Handy")).toBeVisible();
+  const stored = await page.evaluate(() => ({
+    items: JSON.parse(localStorage.getItem("prioList.items")!),
+    places: JSON.parse(localStorage.getItem("weather.favorites")!),
+  }));
+  expect(stored.items.map((i: { text: string; done: boolean }) => [i.text, i.done])).toEqual([
+    ["Nur am Desktop", false],
+    ["Zahnarzt", true],
+    ["Vom Handy", false],
+  ]);
+  expect(stored.places.map((p: { name: string }) => p.name)).toEqual(["Berlin", "Köln"]);
   expect(errors).toEqual([]);
 });
 
