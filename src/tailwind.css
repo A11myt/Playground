@@ -2280,14 +2280,9 @@ p {
 }
 
 @media (hover: none) and (pointer: coarse) {
-  .touch\:-my-2 {
-    margin-top: -0.5rem !important;
-    margin-bottom: -0.5rem !important;
-  }
-
-  .touch\:-my-2\.5 {
-    margin-top: -0.625rem !important;
-    margin-bottom: -0.625rem !important;
+  .touch\:-my-1 {
+    margin-top: -0.25rem !important;
+    margin-bottom: -0.25rem !important;
   }
 
   .touch\:inline {
@@ -2490,6 +2485,10 @@ p {
 :is(.dark .dark\:text-snow-50) {
   --tw-text-opacity: 1 !important;
   color: rgb(var(--snow-50) / var(--tw-text-opacity)) !important;
+}
+
+:is(.dark .dark\:\[color-scheme\:dark\]) {
+  color-scheme: dark;
 }
 
 :is(.dark .dark\:placeholder\:text-snow-300)::-moz-placeholder {
