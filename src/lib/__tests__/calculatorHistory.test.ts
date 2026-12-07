@@ -40,6 +40,13 @@ describe("calculatorWithHistoryReducer", () => {
     expect(press("5+2.=").history[0].b).toBe("2");
   });
 
+  it("records each repeated = as its own calculation", () => {
+    expect(press("2+3==").history).toEqual([
+      { a: "5", operator: "+", b: "3", result: "8" },
+      { a: "2", operator: "+", b: "3", result: "5" },
+    ]);
+  });
+
   it("ignores = without a pending operation and failed calculations", () => {
     expect(press("42=").history).toEqual([]);
     expect(press("42==").history).toEqual([]);

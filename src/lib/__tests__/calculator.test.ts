@@ -87,6 +87,36 @@ describe("calculatorReducer", () => {
   });
 });
 
+describe("repeated equals", () => {
+  it("repeats the last operation like a pocket calculator", () => {
+    expect(press("2+3==").display).toBe("8");
+    expect(press("2+3===").display).toBe("11");
+    expect(press("10-1==").display).toBe("8");
+    expect(press("2*3==").display).toBe("18");
+    expect(press("100/2==").display).toBe("25");
+  });
+  it("uses the second operand, also after a chain", () => {
+    expect(press("2+3*4==").display).toBe("80");
+  });
+  it("keeps repeating after ± on the result", () => {
+    expect(press("5+3=~=").display).toBe("-5");
+  });
+  it("stops repeating once anything else is pressed", () => {
+    expect(press("2+3=7=").display).toBe("7");
+    expect(press("2+3=C=").display).toBe("0");
+    expect(press("2+3=<=").display).toBe("0");
+    expect(press("2+3=%=").display).toBe("0.05");
+  });
+  it("shows Error when the repeat divides by zero or overflows", () => {
+    expect(press("5/0=").error).toBe(true);
+    const big = press("9".repeat(12) + "*" + "9".repeat(12) + "=");
+    let state = big;
+    for (let i = 0; i < 40 && !state.error; i++) state = calculatorReducer(state, { type: "equals" });
+    expect(state.error).toBe(true);
+    expect(state.display).toBe("Error");
+  });
+});
+
 describe("negate (±)", () => {
   it("flips the sign of the number being typed and keeps typing", () => {
     expect(press("5~").display).toBe("-5");
