@@ -13,6 +13,12 @@ import {
   parsePrioItems,
   serializePrioItems,
   sortPrioItems,
+  countOverdue,
+  dueLabel,
+  localIsoDate,
+  parseDueDate,
+  setPrioDue,
+  type DueTone,
   type Priority,
   type PrioItem,
   type RemovedPrioItems,
@@ -32,6 +38,16 @@ const PRIORITY_STYLE: Record<Priority, string> = {
   2: "bg-blue-300 text-white",
   1: "bg-light-200 text-light-700 dark:bg-night-100 dark:text-snow-100",
 };
+
+const DUE_STYLE: Record<DueTone, string> = {
+  overdue: "font-semibold text-aurora-50 dark:text-aurora-100",
+  today: "font-semibold text-futureOrange-600 dark:text-futureOrange-500",
+  soon: "text-light-700 dark:text-snow-100",
+  later: "text-light-500 dark:text-snow-300",
+};
+
+const FIELD_STYLE =
+  "rounded-md border border-light-200 bg-white text-sm text-light-900 focus:border-futureOrange-500 focus:outline-none touch:text-base dark:border-night-100 dark:bg-night-300 dark:text-snow-50 dark:[color-scheme:dark]";
 
 function readStoredItems(): PrioItem[] | null {
   try {
@@ -64,13 +80,19 @@ export default function PrioList() {
   }, [items, loaded]);
   const [text, setText] = useState("");
   const [priority, setPriority] = useState<Priority>(2);
+  const [due, setDue] = useState("");
 
   const addItem = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = text.trim();
     if (!trimmed) return;
-    setItems((prev) => [...prev, { id: nextPrioId(prev), text: trimmed, priority, done: false }]);
+    const validDue = parseDueDate(due);
+    setItems((prev) => [
+      ...prev,
+      { id: nextPrioId(prev), text: trimmed, priority, done: false, ...(validDue ? { due: validDue } : {}) },
+    ]);
     setText("");
+    setDue("");
   };
 
   const toggleDone = (id: number) => {
@@ -131,25 +153,41 @@ export default function PrioList() {
 
   const endDrag = () => setDraggingId(null);
 
-  // Inline rename: tap the text, Enter or leaving the field saves, Esc cancels.
+  // Inline edit: tap the text to rename and set/clear the due date. Enter or
+  // leaving the edit area saves, Esc cancels both.
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
+  const [draftDue, setDraftDue] = useState("");
 
   const startEdit = (item: PrioItem) => {
     setEditingId(item.id);
     setDraft(item.text);
+    setDraftDue(item.due ?? "");
   };
 
   const commitEdit = () => {
     if (editingId === null) return;
     const id = editingId;
-    setItems((prev) => renamePrioItem(prev, id, draft));
+    setItems((prev) => setPrioDue(renamePrioItem(prev, id, draft), id, draftDue));
     setEditingId(null);
   };
 
+  const editKeys = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      commitEdit();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setEditingId(null);
+    }
+  };
+
+  // Computed per render; the server only ever renders the defaults (no dates).
+  const today = localIsoDate(new Date());
   const sortedItems = sortPrioItems(items);
   const openCount = items.filter((item) => !item.done).length;
   const doneCount = items.length - openCount;
+  const overdueCount = countOverdue(items, today);
 
   return (
     <div className="flex h-full w-full flex-col gap-4">
@@ -172,6 +210,14 @@ export default function PrioList() {
           <option value={2}>Mittel</option>
           <option value={1}>Niedrig</option>
         </select>
+        <input
+          type="date"
+          value={due}
+          onChange={(e) => setDue(e.target.value)}
+          aria-label="Fällig am (optional)"
+          title="Fällig am (optional)"
+          className={`min-h-[40px] flex-1 px-2 sm:flex-none ${FIELD_STYLE} ${due ? "" : "text-light-400 dark:text-snow-300"}`}
+        />
         <button
           type="submit"
           className="min-h-[40px] flex-1 shrink-0 rounded-md bg-futureOrange-500 px-4 py-2 text-sm sm:flex-none font-semibold text-white transition-colors hover:bg-futureOrange-600"
@@ -183,6 +229,9 @@ export default function PrioList() {
       <div className="flex min-h-[24px] items-center justify-between gap-2 text-xs text-light-500 dark:text-snow-300">
         <p>
           {openCount} offen · {doneCount} erledigt
+          {overdueCount > 0 && (
+            <span className={DUE_STYLE.overdue}> · {overdueCount} überfällig</span>
+          )}
         </p>
         {doneCount > 0 && (
           <button
@@ -251,54 +300,98 @@ export default function PrioList() {
               </span>
             </button>
             {editingId === item.id ? (
-              <input
-                type="text"
-                value={draft}
-                autoFocus
-                aria-label="Aufgabe umbenennen"
-                enterKeyHint="done"
-                onChange={(e) => setDraft(e.target.value)}
-                onBlur={commitEdit}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    commitEdit();
-                  } else if (e.key === "Escape") {
-                    e.preventDefault();
-                    setEditingId(null);
-                  }
+              // Saves when the focus leaves the whole edit area, so moving
+              // from the text to the date field keeps editing.
+              <div
+                className="-my-1 flex min-w-0 flex-1 flex-col gap-1 touch:-my-1"
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commitEdit();
                 }}
-                className="-my-1 min-w-0 flex-1 rounded border touch:-my-2.5 touch:min-h-[40px] border-futureOrange-500 bg-white px-2 py-1 text-sm text-light-900 focus:outline-none touch:text-base dark:bg-night-200 dark:text-snow-50"
-              />
+              >
+                <input
+                  type="text"
+                  value={draft}
+                  autoFocus
+                  aria-label="Aufgabe umbenennen"
+                  enterKeyHint="done"
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={editKeys}
+                  className="min-w-0 rounded border touch:min-h-[40px] border-futureOrange-500 bg-white px-2 py-1 text-sm text-light-900 focus:outline-none touch:text-base dark:bg-night-200 dark:text-snow-50"
+                />
+                <div className="flex min-w-0 items-center gap-1">
+                  <input
+                    type="date"
+                    value={draftDue}
+                    aria-label="Fällig am"
+                    onChange={(e) => setDraftDue(e.target.value)}
+                    onKeyDown={editKeys}
+                    className={`min-w-0 flex-1 px-2 py-1 touch:min-h-[40px] ${FIELD_STYLE} ${draftDue ? "" : "text-light-400 dark:text-snow-300"}`}
+                  />
+                  {draftDue && (
+                    <button
+                      type="button"
+                      // Keep the focus in the edit area (Safari does not focus
+                      // buttons on click, which would save before the click).
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setDraftDue("")}
+                      aria-label="Datum entfernen"
+                      title="Datum entfernen"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center text-light-400 transition-colors hover:text-futureOrange-500 dark:text-snow-300 pointer-fine:h-6 pointer-fine:w-6"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
             ) : (
               <button
                 type="button"
-                title="Zum Umbenennen antippen"
+                title="Antippen zum Umbenennen oder für ein Fälligkeitsdatum"
+                data-prio-text
                 onClick={() => startEdit(item)}
-                className={`-my-2.5 min-h-[40px] min-w-0 flex-1 truncate text-left text-sm pointer-fine:my-0 pointer-fine:min-h-0 ${item.done ? "text-light-400 line-through dark:text-snow-300" : "text-light-900 dark:text-snow-50"
-                  }`}
+                className="-my-2.5 flex min-h-[40px] min-w-0 flex-1 flex-col justify-center text-left text-sm pointer-fine:my-0 pointer-fine:min-h-0"
               >
-                {item.text}
+                <span
+                  className={`block w-full truncate ${item.done ? "text-light-400 line-through dark:text-snow-300" : "text-light-900 dark:text-snow-50"}`}
+                >
+                  {item.text}
+                </span>
+                {item.due && (() => {
+                  const label = dueLabel(item.due, today);
+                  return (
+                    <span
+                      data-prio-due
+                      className={`block w-full truncate text-xs ${item.done ? "text-light-400 dark:text-snow-300" : DUE_STYLE[label.tone]}`}
+                    >
+                      📅 {label.text}
+                    </span>
+                  );
+                })()}
               </button>
             )}
-            <button
-              type="button"
-              aria-label={`Priorität ${PRIORITY_LABEL[item.priority]}, ändern zu ${PRIORITY_LABEL[nextPriority(item.priority)]}`}
-              onClick={() => setItems((prev) => cyclePriority(prev, item.id))}
-              className="group -my-2.5 flex h-10 min-w-[40px] shrink-0 items-center justify-center pointer-fine:my-0 pointer-fine:h-auto"
-            >
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition-opacity group-hover:opacity-80 ${PRIORITY_STYLE[item.priority]}`}>
-                {PRIORITY_LABEL[item.priority]}
-              </span>
-            </button>
-            <button
-              type="button"
-              aria-label="Aufgabe löschen"
-              onClick={() => removeItem(item.id)}
-              className="-my-2.5 -mr-2 flex h-10 w-10 shrink-0 items-center justify-center text-light-400 transition-colors hover:text-futureOrange-500 dark:text-snow-300 pointer-fine:m-0 pointer-fine:h-auto pointer-fine:w-auto"
-            >
-              ✕
-            </button>
+            {/* While editing, text and date get the whole row (phones are narrow). */}
+            {editingId !== item.id && (
+              <>
+                <button
+                  type="button"
+                  aria-label={`Priorität ${PRIORITY_LABEL[item.priority]}, ändern zu ${PRIORITY_LABEL[nextPriority(item.priority)]}`}
+                  onClick={() => setItems((prev) => cyclePriority(prev, item.id))}
+                  className="group -my-2.5 flex h-10 min-w-[40px] shrink-0 items-center justify-center pointer-fine:my-0 pointer-fine:h-auto"
+                >
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition-opacity group-hover:opacity-80 ${PRIORITY_STYLE[item.priority]}`}>
+                    {PRIORITY_LABEL[item.priority]}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Aufgabe löschen"
+                  onClick={() => removeItem(item.id)}
+                  className="-my-2.5 -mr-2 flex h-10 w-10 shrink-0 items-center justify-center text-light-400 transition-colors hover:text-futureOrange-500 dark:text-snow-300 pointer-fine:m-0 pointer-fine:h-auto pointer-fine:w-auto"
+                >
+                  ✕
+                </button>
+              </>
+            )}
           </li>
         ))}
         {sortedItems.length === 0 && !undo && (

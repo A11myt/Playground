@@ -5,6 +5,8 @@ export interface PrioItem {
   text: string;
   priority: Priority;
   done: boolean;
+  /** Optional due date as `YYYY-MM-DD` (local calendar day, no time). */
+  due?: string;
 }
 
 export const PRIO_STORAGE_KEY = "prioList.items";
@@ -41,7 +43,12 @@ export function parsePrioItems(raw: string | null): PrioItem[] | null {
     return null;
   }
   if (!Array.isArray(data)) return null;
-  return data.filter(isPrioItem).map(({ id, text, priority, done }) => ({ id, text, priority, done }));
+  return data.filter(isPrioItem).map(({ id, text, priority, done, due }) => {
+    const item: PrioItem = { id, text, priority, done };
+    const validDue = parseDueDate(due);
+    if (validDue) item.due = validDue;
+    return item;
+  });
 }
 
 export function serializePrioItems(items: PrioItem[]): string {
@@ -142,4 +149,84 @@ export function cyclePriority(items: PrioItem[], id: number): PrioItem[] {
 
 export function clearDoneItems(items: PrioItem[]): PrioItem[] {
   return removePrioItems(items, (item) => item.done).items;
+}
+
+// --- Due dates -------------------------------------------------------------
+
+const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Returns the value if it is a real calendar date as `YYYY-MM-DD` (what
+ * `<input type="date">` produces), otherwise `undefined`. Rejects things like
+ * `2026-02-30` instead of letting `Date` roll them over.
+ */
+export function parseDueDate(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const m = DATE_RE.exec(value);
+  if (!m) return undefined;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return undefined;
+  return value;
+}
+
+/** Today in the browser's local time zone as `YYYY-MM-DD`. */
+export function localIsoDate(now: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function dayNumber(iso: string): number {
+  const [y, m, d] = iso.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / 86_400_000;
+}
+
+/** Whole days from `today` to `due` (negative = overdue). Both `YYYY-MM-DD`. */
+export function daysUntil(due: string, today: string): number {
+  return dayNumber(due) - dayNumber(today);
+}
+
+const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const MONTHS = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."];
+
+/** `3. Dez.`, with the year only if it differs from `today`'s year. */
+export function formatDueDate(due: string, today: string): string {
+  const [y, m, d] = due.split("-").map(Number);
+  const sameYear = today.slice(0, 4) === due.slice(0, 4);
+  return `${d}. ${MONTHS[m - 1]}${sameYear ? "" : ` ${y}`}`;
+}
+
+export type DueTone = "overdue" | "today" | "soon" | "later";
+
+/**
+ * Short German label for the due chip: `heute`, `morgen`, the weekday within
+ * the next week (`Mi`), otherwise the date. Overdue dates say so.
+ */
+export function dueLabel(due: string, today: string): { text: string; tone: DueTone } {
+  const days = daysUntil(due, today);
+  if (days < 0) {
+    return { text: days === -1 ? "seit gestern fällig" : `überfällig seit ${formatDueDate(due, today)}`, tone: "overdue" };
+  }
+  if (days === 0) return { text: "heute fällig", tone: "today" };
+  if (days === 1) return { text: "morgen", tone: "soon" };
+  if (days < 7) {
+    const [y, m, d] = due.split("-").map(Number);
+    return { text: `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${formatDueDate(due, today)}`, tone: "soon" };
+  }
+  return { text: formatDueDate(due, today), tone: "later" };
+}
+
+/** Sets or clears (`undefined` / empty / invalid) the due date of a task. */
+export function setPrioDue(items: PrioItem[], id: number, due: string | undefined): PrioItem[] {
+  const valid = parseDueDate(due);
+  return items.map((item) => {
+    if (item.id !== id) return item;
+    const { due: _old, ...rest } = item;
+    return valid ? { ...rest, due: valid } : rest;
+  });
+}
+
+/** Open tasks whose due date is before `today`. */
+export function countOverdue(items: PrioItem[], today: string): number {
+  return items.filter((item) => !item.done && item.due !== undefined && daysUntil(item.due, today) < 0).length;
 }

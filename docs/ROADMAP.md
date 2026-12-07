@@ -23,8 +23,9 @@ beschlossen.
   Regenradar/Warnungen (Open-Meteo hat keine Warnungen, bräuchte DWD-API).
 - **Storybook-Stories** für die Bausteine (Storybook 7 ist eingerichtet,
   aber es gibt keine einzige Story).
-- **Prio List**: optional Fälligkeitsdatum; beim Ziehen am Listenrand
-  automatisch scrollen (bei sehr langen Listen).
+- **Prio List**: beim Ziehen am Listenrand automatisch scrollen (bei sehr
+  langen Listen); evtl. „nach Datum sortieren“ als Schalter (wartet auf
+  Jasons Antwort, siehe TODO).
 - **Calculator**: Klammern oder Punkt-vor-Strich (heute wie ein Tischrechner
   strikt von links nach rechts).
 
@@ -36,6 +37,15 @@ beschlossen.
 - Tool-Datum (`modalDate`) als echtes ISO-Datum speichern statt drei Strings.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
+
+## Erledigt (2026-12-07)
+
+- Prio List: optionales Fälligkeitsdatum (`due` als `YYYY-MM-DD` im
+  gespeicherten Eintrag, alte Listen bleiben gültig). Setzen beim Anlegen oder
+  beim Bearbeiten (Text antippen, Datum darunter, ✕ entfernt es, Esc
+  verwirft). Anzeige: „heute fällig“, „morgen“, „Do, 10. Dez.“, „überfällig
+  seit 1. Dez.“ (rot); die Kopfzeile zählt überfällige offene Aufgaben.
+  Die Reihenfolge bleibt die eigene, das Datum sortiert nicht um.
 
 ## Erledigt (2026-12-06, fünfter Lauf)
 

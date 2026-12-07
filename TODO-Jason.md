@@ -78,3 +78,13 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       Bewusst nicht umgesetzt ist die „Konstante“ mancher Tischrechner
       (`2 + 3 =`, dann `7 =` → 10). Fehlt dir das, oder würde es eher
       verwirren?
+- [ ] **Prio List: Fälligkeitsdatum ausprobieren** (PR „Prio List:
+      Fälligkeitsdatum“): Beim Anlegen das Datumsfeld neben der Priorität
+      nutzen, bei bestehenden Aufgaben den Text antippen, dann erscheint das
+      Datum darunter (Priorität und Löschen sind währenddessen ausgeblendet,
+      damit am Handy Platz ist). Öffnet der native Datumswähler am Handy
+      sauber, ohne dass die Bearbeitung vorher zugeht? (Getestet nur in
+      Chromium/Playwright, nicht mit echtem iOS-/Android-Wähler.)
+      Entscheidung: Überfällige Aufgaben bleiben an ihrem Platz in der
+      eigenen Reihenfolge. Lieber automatisch nach Datum sortieren
+      (innerhalb der Priorität) oder einen Schalter dafür?

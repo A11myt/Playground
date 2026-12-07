@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-// Prio List: undo after deleting, reordering within a priority.
+// Prio List: undo after deleting, reordering within a priority, due dates.
 // Runs on desktop and phone (see playwright.config.ts).
 
 const activePage = (page: Page) => page.locator('[aria-hidden="false"]');
@@ -16,7 +16,7 @@ function collectErrors(page: Page): string[] {
 
 /** Task texts in the order shown. */
 const shownTexts = (list: Locator) =>
-  list.locator("li[data-prio-id] button[title='Zum Umbenennen antippen']").allTextContents();
+  list.locator("li[data-prio-id] button[data-prio-text] > span:first-child").allTextContents();
 
 async function openFresh(page: Page) {
   await page.goto("/#prio-list");
@@ -112,4 +112,49 @@ test("reorder within a priority by dragging the handle", async ({ page }) => {
 
   expect((await shownTexts(list)).slice(0, 3)).toEqual(["Zweite Hoch", "Portfolio-Projekt aufräumen", "Storybook-Stories schreiben"]);
   await expect(page).toHaveURL(/#prio-list$/);
+});
+
+test("due dates: set when adding, change and clear while editing, overdue count", async ({ page }) => {
+  const errors = collectErrors(page);
+  // Monday, 7 Dec 2026, local time of the test browser.
+  await page.clock.setFixedTime(new Date(2026, 11, 7, 10, 0));
+  const list = await openFresh(page);
+  const row = (text: string) => list.getByRole("listitem").filter({ hasText: text });
+
+  await list.getByPlaceholder("Neue Aufgabe hinzufügen…").fill("Steuer abgeben");
+  await list.getByLabel("Fällig am (optional)").fill("2026-12-08");
+  await list.getByRole("button", { name: "Hinzufügen" }).click();
+  await expect(row("Steuer abgeben").locator("[data-prio-due]")).toHaveText("📅 morgen");
+  // The date field is empty again for the next task.
+  await expect(list.getByLabel("Fällig am (optional)")).toHaveValue("");
+
+  // Overdue: edit an existing task, the date field is next to the text.
+  await row("Storybook-Stories schreiben").locator("[data-prio-text]").click();
+  await list.getByLabel("Fällig am", { exact: true }).fill("2026-12-01");
+  await list.getByLabel("Aufgabe umbenennen").press("Enter");
+  await expect(row("Storybook-Stories schreiben").locator("[data-prio-due]")).toHaveText("📅 überfällig seit 1. Dez.");
+  await expect(list.getByText("1 überfällig")).toBeVisible();
+
+  // Done tasks are not counted as overdue.
+  await row("Storybook-Stories schreiben").getByRole("button", { name: "Als erledigt markieren" }).click();
+  await expect(list.getByText("1 überfällig")).toHaveCount(0);
+
+  // Persisted.
+  await page.reload();
+  const again = activePage(page);
+  await expect(again.getByRole("listitem").filter({ hasText: "Steuer abgeben" }).locator("[data-prio-due]")).toHaveText("📅 morgen");
+
+  // Esc cancels a date change, ✕ next to the date clears it.
+  await again.getByRole("listitem").filter({ hasText: "Steuer abgeben" }).locator("[data-prio-text]").click();
+  await again.getByLabel("Fällig am", { exact: true }).fill("2026-12-24");
+  await again.getByLabel("Fällig am", { exact: true }).press("Escape");
+  await expect(again.getByRole("listitem").filter({ hasText: "Steuer abgeben" }).locator("[data-prio-due]")).toHaveText("📅 morgen");
+
+  await again.getByRole("listitem").filter({ hasText: "Steuer abgeben" }).locator("[data-prio-text]").click();
+  await again.getByRole("button", { name: "Datum entfernen" }).click();
+  await expect(again.getByLabel("Fällig am", { exact: true })).toHaveValue("");
+  await again.getByLabel("Aufgabe umbenennen").press("Enter");
+  await expect(again.getByRole("listitem").filter({ hasText: "Steuer abgeben" }).locator("[data-prio-due]")).toHaveCount(0);
+  await expect(page).toHaveURL(/#prio-list$/);
+  expect(errors).toEqual([]);
 });
