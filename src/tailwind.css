@@ -829,6 +829,22 @@ h4 {
   inset: 0px !important;
 }
 
+.-right-0 {
+  right: -0px !important;
+}
+
+.-right-0\.5 {
+  right: -0.125rem !important;
+}
+
+.-top-0 {
+  top: -0px !important;
+}
+
+.-top-0\.5 {
+  top: -0.125rem !important;
+}
+
 .bottom-3 {
   bottom: 0.75rem !important;
 }
@@ -1475,6 +1491,11 @@ h4 {
 .border-light-900 {
   --tw-border-opacity: 1 !important;
   border-color: rgb(var(--light-900) / var(--tw-border-opacity)) !important;
+}
+
+.border-snow-50 {
+  --tw-border-opacity: 1 !important;
+  border-color: rgb(var(--snow-50) / var(--tw-border-opacity)) !important;
 }
 
 .bg-aurora-300\/20 {
@@ -2504,6 +2525,11 @@ p {
 :is(.dark .dark\:border-night-200) {
   --tw-border-opacity: 1 !important;
   border-color: rgb(var(--night-200) / var(--tw-border-opacity)) !important;
+}
+
+:is(.dark .dark\:border-night-300) {
+  --tw-border-opacity: 1 !important;
+  border-color: rgb(var(--night-300) / var(--tw-border-opacity)) !important;
 }
 
 :is(.dark .dark\:border-night-50) {

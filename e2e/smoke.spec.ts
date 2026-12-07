@@ -220,8 +220,13 @@ test.describe("theme follows the system until chosen", () => {
     await page.goto("/");
     await expect(html).toHaveClass(/\bdark\b/);
 
-    await page.emulateMedia({ colorScheme: "light" });
-    await expect(html).not.toHaveClass(/\bdark\b/);
+    // The listener exists only after hydration, which can lag under load:
+    // flip the system setting again until the page follows.
+    await expect(async () => {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.emulateMedia({ colorScheme: "light" });
+      await expect(html).not.toHaveClass(/\bdark\b/, { timeout: 500 });
+    }).toPass();
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(html).toHaveClass(/\bdark\b/);
 

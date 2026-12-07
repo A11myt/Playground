@@ -32,6 +32,8 @@ export default function Navbar(props: {
   toggleDarkMode: () => void;
   isDarkMode: boolean;
   onOpenData: () => void;
+  /** Last backup is old: show a small dot on the "Meine Daten" button. */
+  remindBackup?: boolean;
 }) {
   return (
     <div className="h-[55px] border-b border-light-200 bg-snow-50/80 px-4 backdrop-blur-md dark:border-night-100 dark:bg-night-300/80 sm:px-6">
@@ -52,12 +54,15 @@ export default function Navbar(props: {
         <div className="flex items-center gap-2">
         <button
           type="button"
-          aria-label="Meine Daten"
-          title="Meine Daten: sichern, wiederherstellen, zurücksetzen"
+          aria-label={props.remindBackup ? "Meine Daten (Sicherung empfohlen)" : "Meine Daten"}
+          title={props.remindBackup ? "Meine Daten: letzte Sicherung ist über einen Monat alt" : "Meine Daten: sichern, wiederherstellen, zurücksetzen"}
           onClick={props.onOpenData}
-          className="flex h-8 w-8 items-center justify-center rounded-full border touch:h-10 touch:w-10 border-light-200 text-light-700 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-500 dark:border-night-100 dark:text-snow-100"
+          className="relative flex h-8 w-8 items-center justify-center rounded-full border touch:h-10 touch:w-10 border-light-200 text-light-700 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-500 dark:border-night-100 dark:text-snow-100"
         >
           <DataIcon />
+          {props.remindBackup && (
+            <span data-backup-reminder aria-hidden="true" className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-snow-50 bg-futureOrange-500 dark:border-night-300" />
+          )}
         </button>
         <button
           type="button"

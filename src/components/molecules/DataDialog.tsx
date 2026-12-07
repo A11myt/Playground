@@ -1,7 +1,9 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  BACKUP_REMINDER_DAYS,
   DATA_AREAS,
+  LAST_BACKUP_KEY,
   applyBackup,
   areaValues,
   backupFileName,
@@ -9,15 +11,20 @@ import {
   createBackup,
   formatSize,
   hasData,
+  lastBackupText,
+  needsBackupReminder,
   parseBackup,
+  parseLastBackup,
   previewMerge,
   readStoredValues,
   resetArea,
   serializeBackup,
+  serializeLastBackup,
   storedSize,
   type AreaPreview,
   type Backup,
   type DataArea,
+  type LastBackup,
   type StoredValues,
 } from "@/lib/backup";
 import { notifyStorageChange } from "@/components/utils/useStorageChange";
@@ -37,6 +44,26 @@ function readValues(): StoredValues {
   } catch {
     return {}; // storage blocked
   }
+}
+
+function readLastBackup(): LastBackup | null {
+  try {
+    return parseLastBackup(localStorage.getItem(LAST_BACKUP_KEY));
+  } catch {
+    return null;
+  }
+}
+
+/** Remembers a backup and tells the navbar (its reminder dot) about it. */
+function rememberBackup(via: LastBackup["via"]): LastBackup {
+  const last: LastBackup = { at: new Date().toISOString(), via };
+  try {
+    localStorage.setItem(LAST_BACKUP_KEY, serializeLastBackup(last));
+    notifyStorageChange([LAST_BACKUP_KEY]);
+  } catch {
+    // storage blocked: the reminder just stays
+  }
+  return last;
 }
 
 function formatStamp(iso: string): string {
@@ -91,12 +118,14 @@ export default function DataDialog({
   const [confirmReset, setConfirmReset] = useState<string | null>(null);
   const [importState, setImportState] = useState<ImportState>({ kind: "none" });
   const [transfer, setTransfer] = useState<TransferState>(null);
+  const [lastBackup, setLastBackup] = useState<LastBackup | null>(null);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
       setValues(readValues());
+      setLastBackup(readLastBackup());
       setConfirmReset(null);
       setImportState({ kind: "none" });
       setTransfer(null);
@@ -134,6 +163,7 @@ export default function DataDialog({
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setLastBackup(rememberBackup("file"));
   };
 
   const pickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -147,6 +177,7 @@ export default function DataDialog({
     const payload = await encodeTransfer(values, new Date());
     const link = transferLink(window.location.href, payload);
     setTransfer({ link, qr: encodeQrText(link, MAX_QR_VERSION), copied: false });
+    setLastBackup(rememberBackup("link"));
   };
 
   const copyLink = async () => {
@@ -200,6 +231,7 @@ export default function DataDialog({
 
   const total = storedSize(values);
   const anyData = Object.keys(values).length > 0;
+  const remind = needsBackupReminder(lastBackup, new Date(), anyData);
 
   return (
     <dialog
@@ -222,6 +254,15 @@ export default function DataDialog({
             <div className="mt-1 text-sm text-light-500 dark:text-snow-300">
               Alles bleibt nur in diesem Browser auf diesem Gerät ({formatSize(total)}). Eine Sicherung nimmt es mit.
             </div>
+            {anyData && (
+              <div
+                data-last-backup
+                className={`mt-1 text-sm ${remind ? "font-semibold text-futureOrange-600 dark:text-futureOrange-500" : "text-light-500 dark:text-snow-300"}`}
+              >
+                {lastBackupText(lastBackup, new Date())}
+                {remind && ` Älter als ${BACKUP_REMINDER_DAYS} Tage, Zeit für eine neue Sicherung.`}
+              </div>
+            )}
           </div>
           <button type="button" aria-label="Schließen" onClick={onClose} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-light-500 hover:bg-light-100 hover:text-futureOrange-500 dark:text-snow-100 dark:hover:bg-night-100">
             ✕

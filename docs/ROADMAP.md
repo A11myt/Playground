@@ -46,8 +46,11 @@ beschlossen.
       Änderungen aus anderen Tabs ohne Neuladen.
 - [x] Aufs Handy mitnehmen: Übertragungs-Link und QR-Code (Daten im
       URL-Fragment, komprimiert, ohne Server).
-- [ ] Zusammenführen statt nur Ersetzen (Prio List, gemerkte Orte).
-- [ ] Erinnerung an die letzte Sicherung, Doku und Abschluss.
+- [x] Zusammenführen statt nur Ersetzen (Prio List, gemerkte Orte).
+- [x] Erinnerung an die letzte Sicherung, Doku und Abschluss.
+- Später, wenn gewünscht: echte Synchronisation über einen Dienst im
+  Homelab; Löschliste („Tombstones“), damit gelöschte Aufgaben beim
+  Zusammenführen nicht zurückkommen.
 
 ## Erledigt (2026-12-07)
 

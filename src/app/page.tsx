@@ -14,6 +14,7 @@ import PizzaCalc from "@/tools/PizzaCalc";
 import WeatherApp from "@/tools/WeatherApp";
 import Timer from "@/tools/Timer";
 import DataDialog from "@/components/molecules/DataDialog";
+import { LAST_BACKUP_KEY, needsBackupReminder, parseLastBackup, readStoredValues } from "@/lib/backup";
 import { useStorageChange } from "@/components/utils/useStorageChange";
 import { hashForTool, toolFromHash } from "@/lib/deepLink";
 import { transferFromHash } from "@/lib/transfer";
@@ -44,6 +45,20 @@ export default function Home() {
   const hashSynced = useRef(false);
   const [dataOpen, setDataOpen] = useState(false);
   const [incoming, setIncoming] = useState<string | null>(null);
+  const [remindBackup, setRemindBackup] = useState(false);
+
+  // Reminder dot on "Meine Daten" when the last backup is old. Checked on load,
+  // after the dialog closes and when another tab makes a backup.
+  const checkBackupReminder = () => {
+    try {
+      const last = parseLastBackup(localStorage.getItem(LAST_BACKUP_KEY));
+      setRemindBackup(needsBackupReminder(last, new Date(), Object.keys(readStoredValues(localStorage)).length > 0));
+    } catch {
+      setRemindBackup(false); // storage blocked
+    }
+  };
+  useEffect(checkBackupReminder, [dataOpen]);
+  useStorageChange([LAST_BACKUP_KEY], checkBackupReminder);
 
   useEffect(() => {
     const applyHash = () => {
@@ -130,7 +145,7 @@ export default function Home() {
   return (
     <div className="flex flex-col w-full h-full">
       <div className="relative h-full w-full overflow-hidden bg-snow-100 dark:bg-night-300">
-        <Navbar color="" pages={modals.length} onClick={() => setCurrentModal(1)} toggleDarkMode={toggleDarkMode} isDarkMode={isDarkMode} onOpenData={() => setDataOpen(true)} />
+        <Navbar color="" pages={modals.length} onClick={() => setCurrentModal(1)} toggleDarkMode={toggleDarkMode} isDarkMode={isDarkMode} onOpenData={() => setDataOpen(true)} remindBackup={remindBackup} />
         <div className="flex h-[calc(100%-55px)] w-full flex-col sm:flex-row">
           <div className="w-full shrink-0 sm:h-full sm:w-56">
             <Dictionary activeModal={currentModal} modals={modals} openModal={setCurrentModal} />

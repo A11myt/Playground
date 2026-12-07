@@ -239,3 +239,28 @@ test("too much data for a QR code still offers the link", async ({ page }) => {
   await expect(panel.getByRole("img")).toHaveCount(0);
   await expect(panel.getByRole("textbox", { name: "Übertragungs-Link" })).toHaveValue(/#daten=z\./);
 });
+
+test("reminds about an old backup until a new one is made", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("prioList.items", JSON.stringify([{ id: 1, text: "Wichtig", priority: 3, done: false }]));
+    localStorage.setItem("playground.lastBackup", JSON.stringify({ at: new Date(Date.now() - 40 * 86_400_000).toISOString(), via: "file" }));
+  });
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Meine Daten (Sicherung empfohlen)" });
+  await expect(button.locator("[data-backup-reminder]")).toBeVisible();
+  await button.click();
+  const d = dialog(page);
+  await expect(d.locator("[data-last-backup]")).toHaveText("Zuletzt gesichert: vor 40 Tagen (Datei). Älter als 30 Tage, Zeit für eine neue Sicherung.");
+
+  const download = page.waitForEvent("download");
+  await d.getByRole("button", { name: "Sicherung herunterladen" }).click();
+  await download;
+  await expect(d.locator("[data-last-backup]")).toHaveText("Zuletzt gesichert: heute (Datei).");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-backup-reminder]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Meine Daten", exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});

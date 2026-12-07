@@ -16,7 +16,18 @@ Tools in diesem Browser gespeichert haben (Aufgaben, Rechner-Verlauf, Orte,
 Timer, Farbschema), setzt einzelne Tools zurück (zweimal tippen) und lädt
 alles als JSON-Sicherung herunter (`playground-backup-JJJJ-MM-TT.json`).
 „Sicherung laden …“ zeigt vor dem Übernehmen pro Tool, was in der Datei steht
-und was gerade gespeichert ist; nur die angehakten Tools werden ersetzt.
+und was gerade gespeichert ist; nur die angehakten Tools werden übernommen.
+Prio List und Weather werden dabei standardmäßig **zusammengeführt** (per
+Knopf auf „Ersetzen“ umschaltbar): Neue Aufgaben kommen ans Ende, gleiche
+Aufgaben (gleicher Text, Groß-/Kleinschreibung egal) gelten als erledigt,
+wenn sie es auf einem der Geräte sind, und bekommen ein fehlendes
+Fälligkeitsdatum; gemerkte Orte werden vereinigt (max. 8), aktueller Ort und
+Einheit bleiben. Gelöschte Aufgaben kommen beim Zusammenführen zurück, wenn
+das andere Gerät sie noch hat (es gibt keine Löschliste). Die übrigen Tools
+werden ersetzt.
+Der Dialog zeigt, wann zuletzt gesichert wurde (Datei oder Link,
+`playground.lastBackup`, gehört nicht zur Sicherung). Ist das über 30 Tage
+her, bekommt der Knopf einen orangen Punkt.
 Zurücksetzen und Wiederherstellen wirken sofort, ohne Neuladen, und
 Änderungen in einem zweiten Tab (z. B. neue Aufgabe, Farbschema) erscheinen
 in den anderen offenen Tabs.

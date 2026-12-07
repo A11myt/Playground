@@ -3,7 +3,7 @@
 // tested; the dialog in src/components/molecules/DataDialog.tsx uses it.
 import { CALC_HISTORY_KEY, parseHistory } from "./calculatorHistory";
 import { PIZZA_STORAGE_KEY, parseStoredOffers, EMPTY_PIZZA } from "./pizza";
-import { PRIO_STORAGE_KEY, mergePrioItems, parsePrioItems, serializePrioItems } from "./prioList";
+import { PRIO_STORAGE_KEY, daysUntil, localIsoDate, mergePrioItems, parsePrioItems, serializePrioItems } from "./prioList";
 import { THEME_STORAGE_KEY, parseStoredTheme } from "./theme";
 import { TIMER_KEY, formatDuration, parseTimerState } from "./timer";
 import {
@@ -326,4 +326,55 @@ export function applyBackup(
     }
   }
   return changed;
+}
+
+// --- Reminder: when was the last backup? ---------------------------------------
+
+/** Per device and not part of a backup (it describes this browser, not the data). */
+export const LAST_BACKUP_KEY = "playground.lastBackup";
+/** After this many days the navbar button gets a dot and the dialog a hint. */
+export const BACKUP_REMINDER_DAYS = 30;
+
+export interface LastBackup {
+  /** ISO timestamp. */
+  at: string;
+  /** Downloaded as a file or carried over with a transfer link. */
+  via: "file" | "link";
+}
+
+export function parseLastBackup(raw: string | null): LastBackup | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw);
+    if (typeof v?.at !== "string" || Number.isNaN(Date.parse(v.at))) return null;
+    return { at: v.at, via: v.via === "link" ? "link" : "file" };
+  } catch {
+    return null;
+  }
+}
+
+export function serializeLastBackup(last: LastBackup): string {
+  return JSON.stringify(last);
+}
+
+/** Calendar days (local time) since the last backup; 0 = today. */
+export function daysSinceBackup(last: LastBackup, now: Date): number {
+  return Math.max(0, -daysUntil(localIsoDate(new Date(last.at)), localIsoDate(now)));
+}
+
+/** "Noch nie gesichert." / "Zuletzt gesichert: heute (Datei)." / "… vor 12 Tagen (Link)." */
+export function lastBackupText(last: LastBackup | null, now: Date): string {
+  if (!last) return "Noch nie gesichert.";
+  const days = daysSinceBackup(last, now);
+  const when = days === 0 ? "heute" : days === 1 ? "gestern" : `vor ${days} Tagen`;
+  return `Zuletzt gesichert: ${when} (${last.via === "link" ? "Übertragungs-Link" : "Datei"}).`;
+}
+
+/**
+ * Remind only if there is something to lose and a backup was made before but
+ * is old. Never having made one is shown in the dialog, without a dot, so a
+ * first visit does not start with a warning.
+ */
+export function needsBackupReminder(last: LastBackup | null, now: Date, anyData: boolean): boolean {
+  return anyData && last !== null && daysSinceBackup(last, now) >= BACKUP_REMINDER_DAYS;
 }

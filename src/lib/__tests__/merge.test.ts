@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { DATA_AREAS, applyBackup, createBackup, previewMerge, type StoredValues } from "../backup";
+import {
+  ALL_KEYS,
+  BACKUP_REMINDER_DAYS,
+  DATA_AREAS,
+  LAST_BACKUP_KEY,
+  applyBackup,
+  createBackup,
+  daysSinceBackup,
+  lastBackupText,
+  needsBackupReminder,
+  parseLastBackup,
+  previewMerge,
+  type StoredValues,
+} from "../backup";
 import { mergePrioItems, prioMatchKey, type PrioItem } from "../prioList";
 import { MAX_FAVORITES, mergeFavorites, type Place } from "../weather";
 
@@ -120,5 +133,39 @@ describe("merging a backup", () => {
     applyBackup(backup, ["prio-list", "weather"], storage, ["prio-list", "weather"]);
     expect(storage.map.get("weather.unit")).toBe("F");
     expect(JSON.parse(storage.map.get("prioList.items")!)).toHaveLength(1); // empty in backup, kept here
+  });
+});
+
+describe("backup reminder", () => {
+  const at = (iso: string, via: "file" | "link" = "file") => ({ at: new Date(iso).toISOString(), via });
+  const today = new Date(2026, 11, 7, 9, 0);
+
+  it("reads only valid entries", () => {
+    expect(parseLastBackup(null)).toBeNull();
+    expect(parseLastBackup("{broken")).toBeNull();
+    expect(parseLastBackup('{"at":"nope"}')).toBeNull();
+    expect(parseLastBackup('{"at":"2026-12-01T10:00:00Z","via":"x"}')).toEqual({ at: "2026-12-01T10:00:00Z", via: "file" });
+  });
+
+  it("counts calendar days and says how", () => {
+    expect(lastBackupText(null, today)).toBe("Noch nie gesichert.");
+    expect(lastBackupText({ at: new Date(2026, 11, 7, 1, 0).toISOString(), via: "file" }, today)).toBe("Zuletzt gesichert: heute (Datei).");
+    expect(lastBackupText({ at: new Date(2026, 11, 6, 23, 30).toISOString(), via: "link" }, today)).toBe("Zuletzt gesichert: gestern (Übertragungs-Link).");
+    expect(daysSinceBackup({ at: new Date(2026, 10, 7, 12).toISOString(), via: "file" }, today)).toBe(30);
+    expect(daysSinceBackup(at("2027-01-01T00:00:00Z"), today)).toBe(0); // clock moved back
+  });
+
+  it("reminds only after a while, with data, and not before the first backup", () => {
+    const old = { at: new Date(2026, 10, 7, 12).toISOString(), via: "file" as const };
+    const recent = { at: new Date(2026, 10, 8, 12).toISOString(), via: "file" as const };
+    expect(BACKUP_REMINDER_DAYS).toBe(30);
+    expect(needsBackupReminder(old, today, true)).toBe(true);
+    expect(needsBackupReminder(recent, today, true)).toBe(false);
+    expect(needsBackupReminder(old, today, false)).toBe(false);
+    expect(needsBackupReminder(null, today, true)).toBe(false);
+  });
+
+  it("is not part of a backup", () => {
+    expect(ALL_KEYS).not.toContain(LAST_BACKUP_KEY);
   });
 });
