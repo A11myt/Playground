@@ -147,10 +147,13 @@ export const DATA_AREAS: readonly DataArea[] = [
     isValid: (_key, raw) => isJson(raw) && typeof JSON.parse(raw) === "object" && JSON.parse(raw) !== null,
     summarize: (values) => {
       const state = parseTimerState(values[TIMER_KEY] ?? null);
-      const parts = [`Countdown ${formatDuration(state.countdown.duration)}`];
+      const parts =
+        state.timers.length === 1
+          ? [`Countdown ${formatDuration(state.timers[0].countdown.duration)}`]
+          : [`${state.timers.length} Countdowns`];
       const laps = state.stopwatch.laps.length;
       if (laps) parts.push(plural(laps, "Runde", "Runden"));
-      if (state.countdown.endAt !== null || state.stopwatch.startAt !== null) parts.push("läuft");
+      if (state.timers.some((t) => t.countdown.endAt !== null) || state.stopwatch.startAt !== null) parts.push("läuft");
       return parts.join(", ");
     },
   },

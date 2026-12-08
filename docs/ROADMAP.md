@@ -14,8 +14,8 @@ beschlossen.
 - **Tool 11+:** Taste `0` ist jetzt Tool 10 (Timer), damit ist die
   Ziffernreihe voll. Ein elftes Tool bräuchte eine neue Idee (z. B.
   zweistellige Eingabe oder nur über Seitenleiste/Wischen erreichbar).
-- **Timer ausbauen:** Benachrichtigung bei gesperrtem Handy (Notification
-  API, braucht HTTPS und Service Worker), mehrere Timer gleichzeitig.
+- **Timer ausbauen:** läuft gerade (siehe „In Arbeit“). Benachrichtigung bei
+  gesperrtem Handy bräuchte HTTPS und einen Service Worker.
 
 ## Bald
 
@@ -38,7 +38,20 @@ beschlossen.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
 
-## In Arbeit: „Meine Daten“ (Draft-PR, mehrere Läufe)
+## In Arbeit: Timer ausbauen (Draft-PR, mehrere Läufe)
+
+- [x] Mehrere Countdowns parallel, optional mit Namen, jeder mit eigenem
+      Alarm; Tab-Titel zeigt den nächsten ablaufenden. Alte Speicherstände
+      (ein `countdown`) werden zum einzigen Timer.
+- [ ] Eigene Vorlagen („Tee 4 min“, „Eier 7 min“) statt nur fester
+      Schnellwahl, gespeichert und in „Meine Daten“.
+- [ ] Intervall-Modus (z. B. Pomodoro 25/5 oder Training 40 s/20 s ×8) mit
+      eigenem Ton beim Phasenwechsel, über Zeitstempel wie der Countdown.
+- [ ] Alarm, der bis zum Bestätigen wiederholt („Alarm aus“), und optionale
+      Benachrichtigung, wenn der Tab im Hintergrund ist.
+- [ ] Doku, Handy-Feinschliff, Abschluss.
+
+## Erledigt: „Meine Daten“
 
 - [x] Daten-Dialog: Übersicht pro Tool, Zurücksetzen, Sicherung als
       JSON-Datei herunterladen und mit Vorschau wiederherstellen.

@@ -114,3 +114,45 @@ test("keyboard controls the timer and the tab title shows the time", async ({ pa
   await expect(page).toHaveTitle(baseTitle);
   expect(errors).toEqual([]);
 });
+
+test("several named countdowns run in parallel and ring on their own", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/#timer");
+  const timer = activePage(page);
+  const display = timer.getByLabel("Verbleibende Zeit");
+  const chips = timer.getByRole("list", { name: "Alle Timer" });
+
+  // One timer: no chip row yet. Name it and start a long countdown.
+  await expect(chips).toHaveCount(0);
+  await timer.getByLabel("Name des Timers").fill("Nudeln");
+  await timer.getByRole("button", { name: "10 min" }).click();
+  await timer.getByRole("button", { name: "Start" }).click();
+
+  // A second, short timer runs at the same time.
+  await timer.getByRole("button", { name: "+ Timer" }).click();
+  await expect(chips.getByRole("button")).toHaveCount(2);
+  await expect(display).toHaveText("5:00");
+  await timer.getByLabel("Name des Timers").fill("Tee");
+  await timer.getByLabel(/Eigene Dauer/).fill("0:02");
+  await timer.getByRole("button", { name: "Setzen", exact: true }).click();
+  await timer.getByRole("button", { name: "Start" }).click();
+  await expect(page).toHaveTitle(/^⏳ 0:0\d Tee \(\+1\) · /);
+
+  await expect(timer.getByText("Zeit abgelaufen!")).toBeVisible({ timeout: 5000 });
+  await expect(page).toHaveTitle(/^⏰ Tee abgelaufen! · /);
+
+  // The first one kept running.
+  await chips.getByRole("button", { name: /Nudeln/ }).click();
+  await expect(timer.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect(display).toHaveText(/^(10:00|9:5\d)$/);
+
+  // Both survive a reload; removing one leaves a single timer without chips.
+  await page.reload();
+  const after = activePage(page);
+  await expect(after.getByRole("list", { name: "Alle Timer" }).getByRole("button")).toHaveCount(2);
+  await after.getByRole("list", { name: "Alle Timer" }).getByRole("button", { name: /Tee/ }).click();
+  await after.getByRole("button", { name: "„Tee“ entfernen" }).click();
+  await expect(after.getByRole("list", { name: "Alle Timer" })).toHaveCount(0);
+  await expect(after.getByLabel("Name des Timers")).toHaveValue("Nudeln");
+  expect(errors).toEqual([]);
+});

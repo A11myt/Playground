@@ -2,10 +2,16 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useStorageChange } from "@/components/utils/useStorageChange";
 import {
   COUNTDOWN_PRESETS_MIN,
+  MAX_LABEL_LENGTH,
+  MAX_TIMERS,
   TIMER_KEY,
+  activeTimer,
+  addTimer,
   addToCountdown,
+  canAddTimer,
   countdownRemaining,
   formatDuration,
+  finishedTimerIds,
   formatStopwatch,
   initialTimerState,
   isCountdownRunning,
@@ -15,15 +21,21 @@ import {
   parseDuration,
   parseTimerState,
   pauseCountdown,
+  removeTimer,
+  renameTimer,
   resetCountdown,
   resetStopwatch,
   setCountdown,
+  settleFinished,
   startCountdown,
   startStopwatch,
   stopStopwatch,
   stopwatchElapsed,
   timerKeyAction,
+  timerName,
   timerTitle,
+  updateTimer,
+  type Countdown,
   type TimerMode,
   type TimerState,
 } from "@/lib/timer";
@@ -81,7 +93,8 @@ export default function Timer() {
   const [loaded, setLoaded] = useState(false);
   const [input, setInput] = useState("");
   const [inputError, setInputError] = useState(false);
-  const [rang, setRang] = useState(false);
+  /** Countdowns whose alarm rang and that weren't restarted/reset since. */
+  const [rang, setRang] = useState<number[]>([]);
   const { unlock, ring } = useAlarm();
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -95,10 +108,7 @@ export default function Timer() {
       // storage blocked
     }
     const t = Date.now();
-    if (isCountdownRunning(stored.countdown) && countdownRemaining(stored.countdown, t) === 0) {
-      stored = { ...stored, countdown: pauseCountdown(stored.countdown, t) };
-    }
-    setState(stored);
+    setState(settleFinished(stored, t));
     setNow(t);
   };
   useEffect(() => {
@@ -119,7 +129,7 @@ export default function Timer() {
 
   // Tick only while a clock runs. Both clocks keep running when another tool
   // is shown (all tools stay mounted), so the alarm also rings from there.
-  const running = isCountdownRunning(state.countdown) || isStopwatchRunning(state.stopwatch);
+  const running = state.timers.some((t) => isCountdownRunning(t.countdown)) || isStopwatchRunning(state.stopwatch);
   useEffect(() => {
     if (!running) return;
     setNow(Date.now());
@@ -127,13 +137,15 @@ export default function Timer() {
     return () => clearInterval(id);
   }, [running]);
 
-  // Countdown reached zero: stop it there and ring once.
+  // A countdown reached zero: stop it there and ring once (also when several
+  // end in the same tick).
   useEffect(() => {
-    if (!isCountdownRunning(state.countdown) || countdownRemaining(state.countdown, now) > 0) return;
-    setState((s) => ({ ...s, countdown: pauseCountdown(s.countdown, now) }));
-    setRang(true);
+    const ids = finishedTimerIds(state, now);
+    if (!ids.length) return;
+    setState((s) => settleFinished(s, now));
+    setRang((r) => [...r.filter((id) => !ids.includes(id)), ...ids]);
     ring();
-  }, [now, state.countdown, ring]);
+  }, [now, state, ring]);
 
   const update = (fn: (s: TimerState, t: number) => TimerState) => {
     const t = Date.now();
@@ -143,16 +155,44 @@ export default function Timer() {
 
   const setMode = (mode: TimerMode) => update((s) => ({ ...s, mode }));
 
-  // --- Countdown ---
-  const { countdown, stopwatch } = state;
+  // --- Countdown (the active one of several) ---
+  const { stopwatch } = state;
+  const active = activeTimer(state);
+  const { countdown } = active;
   const remaining = countdownRemaining(countdown, now);
   const countdownRunning = isCountdownRunning(countdown);
   const done = loaded && remaining === 0;
+  const activeRang = rang.includes(active.id);
+  const several = state.timers.length > 1;
+
+  const clearRang = (id: number) => setRang((r) => r.filter((x) => x !== id));
+  /** Changes the active countdown. */
+  const updateActive = (fn: (c: Countdown, t: number) => Countdown) =>
+    update((s, t) => updateTimer(s, s.activeId, (c) => fn(c, t)));
 
   const applyDuration = (ms: number) => {
-    setRang(false);
-    update((s) => ({ ...s, countdown: setCountdown(ms) }));
+    clearRang(active.id);
+    updateActive(() => setCountdown(ms));
   };
+
+  const selectTimer = (id: number) => update((s) => ({ ...s, activeId: id }));
+  const newTimer = () => update((s) => addTimer(s, initialTimerState.timers[0].countdown.duration));
+  const deleteTimer = () => {
+    clearRang(active.id);
+    update((s) => removeTimer(s, s.activeId));
+  };
+  // Keep the active chip visible when a new timer is added or one is picked.
+  const chipsRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = chipsRef.current;
+    const chip = list?.querySelector<HTMLElement>("[data-active]");
+    if (!list || !chip) return;
+    const left = chip.offsetLeft - list.offsetLeft;
+    if (left < list.scrollLeft || left + chip.offsetWidth > list.scrollLeft + list.clientWidth) {
+      list.scrollTo({ left: Math.max(0, left - 8), behavior: "smooth" });
+    }
+  }, [state.activeId, state.timers.length]);
+  const rename = (label: string) => setState((s) => renameTimer(s, s.activeId, label));
 
   const submitInput = (e: React.FormEvent) => {
     e.preventDefault();
@@ -165,19 +205,19 @@ export default function Timer() {
 
   const toggleCountdown = () => {
     if (countdownRunning) {
-      update((s) => ({ ...s, countdown: pauseCountdown(s.countdown, Date.now()) }));
+      updateActive(pauseCountdown);
     } else {
       unlock();
-      setRang(false);
-      update((s, t) => ({ ...s, countdown: startCountdown(s.countdown, t) }));
+      clearRang(active.id);
+      updateActive(startCountdown);
     }
   };
 
-  const addMinute = () => update((s, t) => ({ ...s, countdown: addToCountdown(s.countdown, MINUTE, t) }));
+  const addMinute = () => updateActive((c, t) => addToCountdown(c, MINUTE, t));
 
   const reset = () => {
-    setRang(false);
-    update((s) => ({ ...s, countdown: resetCountdown(s.countdown) }));
+    clearRang(active.id);
+    updateActive(resetCountdown);
   };
 
   // --- Stopwatch ---
@@ -254,6 +294,69 @@ export default function Timer() {
 
       {state.mode === "countdown" ? (
         <section aria-label="Countdown" className="flex w-full max-w-sm flex-col items-center gap-4">
+          {several && (
+            // data-no-swipe: the chips scroll sideways on narrow screens without flipping the tool.
+            <ul ref={chipsRef} data-no-swipe aria-label="Alle Timer" className="-mx-1 flex w-full flex-row gap-2 overflow-x-auto px-1 pb-1">
+              {state.timers.map((t) => {
+                const left = countdownRemaining(t.countdown, now);
+                const isActive = t.id === active.id;
+                const alarm = rang.includes(t.id) && left === 0;
+                return (
+                  <li key={t.id} className="shrink-0" data-active={isActive || undefined}>
+                    <button
+                      type="button"
+                      onClick={() => selectTimer(t.id)}
+                      aria-pressed={isActive}
+                      className={`flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-sm transition-colors ${isActive
+                        ? "border-futureOrange-500 bg-futureOrange-500/10 text-futureOrange-600 dark:text-futureOrange-500"
+                        : "border-light-200 text-light-600 hover:border-futureOrange-500 dark:border-night-100 dark:text-snow-200"
+                        } ${alarm ? "animate-pulse" : ""}`}
+                    >
+                      <span className="max-w-[8rem] truncate font-semibold">{timerName(state, t.id)}</span>
+                      <span className="font-mono tabular-nums">
+                        {isCountdownRunning(t.countdown) ? "▶ " : ""}
+                        {formatDuration(left, "up")}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <div className="flex w-full gap-2">
+            <label className="flex-1">
+              <span className="sr-only">Name des Timers</span>
+              <input
+                value={active.label}
+                onChange={(e) => rename(e.target.value)}
+                maxLength={MAX_LABEL_LENGTH}
+                placeholder={several ? `Name für ${timerName(state, active.id)}` : "Name, z. B. Nudeln"}
+                className="w-full rounded-md border border-light-200 bg-white px-3 py-2 text-sm touch:text-base text-light-900 focus:border-futureOrange-500 focus:outline-none dark:border-night-100 dark:bg-night-300 dark:text-snow-50"
+              />
+            </label>
+            {several && (
+              <button
+                type="button"
+                onClick={deleteTimer}
+                aria-label={`„${timerName(state, active.id)}“ entfernen`}
+                title="Diesen Timer entfernen"
+                className={`${secondaryButton} px-3`}
+              >
+                ✕
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={newTimer}
+              disabled={!canAddTimer(state)}
+              title={canAddTimer(state) ? "Weiteren Timer anlegen, der parallel laufen kann" : `Höchstens ${MAX_TIMERS} Timer`}
+              className={secondaryButton}
+            >
+              + Timer
+            </button>
+          </div>
+
           <output
             aria-label="Verbleibende Zeit"
             className={`block font-mono text-6xl font-bold leading-none tabular-nums ${done ? "animate-pulse text-futureOrange-600 dark:text-futureOrange-500" : "text-light-900 dark:text-snow-50"}`}
@@ -261,7 +364,7 @@ export default function Timer() {
             {formatDuration(remaining, "up")}
           </output>
           <p aria-live="assertive" className="-mt-2 h-5 text-sm font-semibold text-futureOrange-600 dark:text-futureOrange-500">
-            {done && (rang ? "Zeit abgelaufen!" : "Abgelaufen")}
+            {done && (activeRang ? "Zeit abgelaufen!" : "Abgelaufen")}
           </p>
 
           <div className="flex w-full gap-2">
@@ -323,6 +426,7 @@ export default function Timer() {
           <p className="-mt-2 h-4 text-xs text-light-500 dark:text-snow-300">
             {inputError ? "Bitte Minuten (7, 1,5) oder m:ss / h:mm:ss eingeben, höchstens 24 h." : `Eingestellt: ${formatDuration(countdown.duration)}`}
           </p>
+
         </section>
       ) : (
         <section aria-label="Stoppuhr" className="flex w-full max-w-sm flex-col items-center gap-4">
