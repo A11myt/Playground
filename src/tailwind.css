@@ -817,6 +817,10 @@ h4 {
   visibility: visible !important;
 }
 
+.fixed {
+  position: fixed !important;
+}
+
 .absolute {
   position: absolute !important;
 }
@@ -1460,6 +1464,10 @@ h4 {
 
 .border-r {
   border-right-width: 1px !important;
+}
+
+.border-dashed {
+  border-style: dashed !important;
 }
 
 .border-aurora-50 {
@@ -2345,6 +2353,10 @@ p {
 .hover\:text-light-700:hover {
   --tw-text-opacity: 1 !important;
   color: rgb(var(--light-700) / var(--tw-text-opacity)) !important;
+}
+
+.hover\:underline:hover {
+  text-decoration-line: underline !important;
 }
 
 .hover\:opacity-80:hover {

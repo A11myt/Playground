@@ -156,3 +156,39 @@ test("several named countdowns run in parallel and ring on their own", async ({ 
   await expect(after.getByLabel("Name des Timers")).toHaveValue("Nudeln");
   expect(errors).toEqual([]);
 });
+
+test("own presets: remember, apply, start a second timer while one runs, delete", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/#timer");
+  const timer = activePage(page);
+  const display = timer.getByLabel("Verbleibende Zeit");
+  const presets = timer.getByRole("list", { name: "Eigene Vorlagen" });
+
+  await timer.getByLabel("Name des Timers").fill("Tee");
+  await timer.getByLabel(/Eigene Dauer/).fill("4");
+  await timer.getByRole("button", { name: "Setzen", exact: true }).click();
+  await timer.getByRole("button", { name: "☆ Als Vorlage merken" }).click();
+  await expect(timer.getByRole("button", { name: "★ Vorlage" })).toBeVisible();
+  await expect(presets.getByRole("button")).toHaveText(["Tee · 4:00"]);
+
+  // The preset survives a reload and sets duration and name.
+  await page.reload();
+  await timer.getByRole("button", { name: "10 min" }).click();
+  await timer.getByLabel("Name des Timers").fill("");
+  await presets.getByRole("button", { name: "Tee · 4:00" }).click();
+  await expect(display).toHaveText("4:00");
+  await expect(timer.getByLabel("Name des Timers")).toHaveValue("Tee");
+
+  // While it runs, a quick pick starts a second timer instead of stopping it.
+  await timer.getByRole("button", { name: "Start" }).click();
+  await timer.getByRole("button", { name: "3 min" }).click();
+  await expect(timer.getByRole("list", { name: "Alle Timer" }).getByRole("button")).toHaveCount(2);
+  await expect(display).toHaveText("3:00");
+  await expect(timer.getByRole("list", { name: "Alle Timer" }).getByRole("button", { name: /Tee ▶/ })).toBeVisible();
+
+  // Edit mode deletes presets.
+  await timer.getByRole("button", { name: "Bearbeiten" }).click();
+  await presets.getByRole("button", { name: "Vorlage Tee · 4:00 löschen" }).click();
+  await expect(presets).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

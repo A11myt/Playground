@@ -87,8 +87,8 @@ describe("merging a backup", () => {
   const weather = DATA_AREAS.find((a) => a.id === "weather")!;
   const areasWithMerge = DATA_AREAS.filter((a) => a.merge).map((a) => a.id);
 
-  it("is offered for the task list and the weather places only", () => {
-    expect(areasWithMerge).toEqual(["prio-list", "weather"]);
+  it("is offered for the task list, the weather places and the timer presets only", () => {
+    expect(areasWithMerge).toEqual(["prio-list", "weather", "timer"]);
   });
 
   it("describes the result before importing", () => {

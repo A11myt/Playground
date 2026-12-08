@@ -43,8 +43,9 @@ beschlossen.
 - [x] Mehrere Countdowns parallel, optional mit Namen, jeder mit eigenem
       Alarm; Tab-Titel zeigt den nächsten ablaufenden. Alte Speicherstände
       (ein `countdown`) werden zum einzigen Timer.
-- [ ] Eigene Vorlagen („Tee 4 min“, „Eier 7 min“) statt nur fester
-      Schnellwahl, gespeichert und in „Meine Daten“.
+- [x] Eigene Vorlagen („Tee · 4:00“) zusätzlich zur festen Schnellwahl,
+      eigener Key `timer.presets`, in „Meine Daten“ zusammenführbar. Läuft
+      der angezeigte Timer, startet eine Vorlage einen zweiten daneben.
 - [ ] Intervall-Modus (z. B. Pomodoro 25/5 oder Training 40 s/20 s ×8) mit
       eigenem Ton beim Phasenwechsel, über Zeitstempel wie der Countdown.
 - [ ] Alarm, der bis zum Bestätigen wiederholt („Alarm aus“), und optionale

@@ -59,6 +59,23 @@ describe("data areas", () => {
     expect(area("theme").summarize({})).toBe("Folgt dem System");
     expect(area("pizza-calc").summarize({})).toBe("Keine Eingaben");
     expect(area("timer").summarize({})).toBe("Countdown 5:00");
+    expect(area("timer").summarize({ "timer.presets": JSON.stringify([{ label: "Tee", duration: 240_000 }]) })).toBe(
+      "Countdown 5:00, 1 Vorlage",
+    );
+  });
+
+  it("timer: merging adds new presets and keeps the running timers", () => {
+    const tee = { label: "Tee", duration: 240_000 };
+    const eggs = { label: "Eier", duration: 420_000 };
+    const merged = area("timer").merge!(
+      { "timer.state": "{}", "timer.presets": JSON.stringify([tee]) },
+      { "timer.state": '{"mode":"stopwatch"}', "timer.presets": JSON.stringify([eggs, tee]) },
+    );
+    expect(merged.summary).toBe("1 neue Vorlage");
+    expect(merged.values).toEqual({ "timer.presets": JSON.stringify([tee, eggs]) });
+    expect(area("timer").merge!({}, { "timer.state": "{}" }).summary).toBe("Nichts Neues");
+    expect(area("timer").isValid("timer.presets", "[]")).toBe(true);
+    expect(area("timer").isValid("timer.presets", "{}")).toBe(false);
   });
 
   it("reset removes only the keys of that area", () => {

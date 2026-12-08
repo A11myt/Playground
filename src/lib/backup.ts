@@ -6,6 +6,7 @@ import { PIZZA_STORAGE_KEY, parseStoredOffers, EMPTY_PIZZA } from "./pizza";
 import { PRIO_STORAGE_KEY, daysUntil, localIsoDate, mergePrioItems, parsePrioItems, serializePrioItems } from "./prioList";
 import { THEME_STORAGE_KEY, parseStoredTheme } from "./theme";
 import { TIMER_KEY, formatDuration, parseTimerState } from "./timer";
+import { TIMER_PRESETS_KEY, mergePresets, parseTimerPresets } from "./timerPresets";
 import {
   WEATHER_FAVORITES_KEY,
   WEATHER_STORAGE_KEY,
@@ -143,8 +144,11 @@ export const DATA_AREAS: readonly DataArea[] = [
     id: "timer",
     label: "Timer",
     tool: 10,
-    keys: [TIMER_KEY],
-    isValid: (_key, raw) => isJson(raw) && typeof JSON.parse(raw) === "object" && JSON.parse(raw) !== null,
+    keys: [TIMER_KEY, TIMER_PRESETS_KEY],
+    isValid: (key, raw) =>
+      key === TIMER_PRESETS_KEY
+        ? parseTimerPresets(raw) !== null
+        : isJson(raw) && typeof JSON.parse(raw) === "object" && JSON.parse(raw) !== null,
     summarize: (values) => {
       const state = parseTimerState(values[TIMER_KEY] ?? null);
       const parts =
@@ -153,8 +157,18 @@ export const DATA_AREAS: readonly DataArea[] = [
           : [`${state.timers.length} Countdowns`];
       const laps = state.stopwatch.laps.length;
       if (laps) parts.push(plural(laps, "Runde", "Runden"));
+      const presets = parseTimerPresets(values[TIMER_PRESETS_KEY] ?? null) ?? [];
+      if (presets.length) parts.push(plural(presets.length, "Vorlage", "Vorlagen"));
       if (state.timers.some((t) => t.countdown.endAt !== null) || state.stopwatch.startAt !== null) parts.push("läuft");
       return parts.join(", ");
+    },
+    // Merging takes over new presets; the timers on this device keep running.
+    merge: (current, incoming): MergeResult => {
+      const theirs = parseTimerPresets(incoming[TIMER_PRESETS_KEY] ?? null);
+      if (!theirs?.length) return { values: {}, summary: "Nichts Neues" };
+      const { presets, added } = mergePresets(parseTimerPresets(current[TIMER_PRESETS_KEY] ?? null) ?? [], theirs);
+      if (!added) return { values: {}, summary: "Nichts Neues" };
+      return { values: { [TIMER_PRESETS_KEY]: JSON.stringify(presets) }, summary: plural(added, "neue Vorlage", "neue Vorlagen") };
     },
   },
   {

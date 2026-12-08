@@ -39,6 +39,16 @@ import {
   type TimerMode,
   type TimerState,
 } from "@/lib/timer";
+import {
+  MAX_PRESETS,
+  TIMER_PRESETS_KEY,
+  parseTimerPresets,
+  presetIndex,
+  presetText,
+  removePreset,
+  togglePreset,
+  type TimerPreset,
+} from "@/lib/timerPresets";
 
 const MINUTE = 60_000;
 
@@ -111,12 +121,24 @@ export default function Timer() {
     setState(settleFinished(stored, t));
     setNow(t);
   };
+  const [presets, setPresets] = useState<TimerPreset[]>([]);
+  const [editPresets, setEditPresets] = useState(false);
+  const loadPresets = () => {
+    try {
+      setPresets(parseTimerPresets(localStorage.getItem(TIMER_PRESETS_KEY)) ?? []);
+    } catch {
+      // storage blocked
+    }
+  };
+
   useEffect(() => {
     loadStored();
+    loadPresets();
     setLoaded(true);
   }, []);
   // Restored from a backup, reset, or started/paused in another tab.
   useStorageChange([TIMER_KEY], loadStored);
+  useStorageChange([TIMER_PRESETS_KEY], loadPresets);
 
   useEffect(() => {
     if (!loaded) return;
@@ -126,6 +148,16 @@ export default function Timer() {
       // quota or blocked storage: the timer just isn't kept
     }
   }, [state, loaded]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      if (presets.length) localStorage.setItem(TIMER_PRESETS_KEY, JSON.stringify(presets));
+      else localStorage.removeItem(TIMER_PRESETS_KEY);
+    } catch {
+      // quota or blocked storage
+    }
+  }, [presets, loaded]);
 
   // Tick only while a clock runs. Both clocks keep running when another tool
   // is shown (all tools stay mounted), so the alarm also rings from there.
@@ -170,10 +202,26 @@ export default function Timer() {
   const updateActive = (fn: (c: Countdown, t: number) => Countdown) =>
     update((s, t) => updateTimer(s, s.activeId, (c) => fn(c, t)));
 
-  const applyDuration = (ms: number) => {
+  /**
+   * Sets a duration (and a preset's name). While the shown countdown runs,
+   * it gets a new timer next to it instead of being stopped; only when no
+   * more timers fit does it replace the running one, as before.
+   */
+  const applyDuration = (ms: number, label?: string) => {
+    if (countdownRunning && canAddTimer(state)) {
+      update((s) => addTimer(s, ms, label ?? ""));
+      return;
+    }
     clearRang(active.id);
-    updateActive(() => setCountdown(ms));
+    update((s) => {
+      const next = updateTimer(s, s.activeId, () => setCountdown(ms));
+      return label === undefined ? next : renameTimer(next, s.activeId, label);
+    });
   };
+
+  const current: TimerPreset = { label: active.label.trim(), duration: countdown.duration };
+  const isPreset = presetIndex(presets, current) >= 0;
+  const toggleCurrentPreset = () => setPresets((p) => togglePreset(p, current));
 
   const selectTimer = (id: number) => update((s) => ({ ...s, activeId: id }));
   const newTimer = () => update((s) => addTimer(s, initialTimerState.timers[0].countdown.duration));
@@ -387,6 +435,46 @@ export default function Timer() {
             </button>
           </div>
 
+          {presets.length > 0 && (
+            <div className="flex w-full flex-col gap-1">
+              <div className="flex items-center justify-between text-xs text-light-500 dark:text-snow-300">
+                <span>Eigene Vorlagen</span>
+                <button
+                  type="button"
+                  onClick={() => setEditPresets((e) => !e)}
+                  aria-pressed={editPresets}
+                  className="min-h-[40px] px-1 font-semibold hover:text-futureOrange-600"
+                >
+                  {editPresets ? "Fertig" : "Bearbeiten"}
+                </button>
+              </div>
+              <ul aria-label="Eigene Vorlagen" className="flex flex-wrap gap-2">
+                {presets.map((p, i) => (
+                  <li key={`${p.label}-${p.duration}`}>
+                    {editPresets ? (
+                      <button
+                        type="button"
+                        onClick={() => setPresets((list) => removePreset(list, i))}
+                        aria-label={`Vorlage ${presetText(p)} löschen`}
+                        className="min-h-[40px] rounded-full border border-dashed border-futureOrange-500 px-3 text-sm font-semibold text-futureOrange-600 dark:text-futureOrange-500"
+                      >
+                        ✕ {presetText(p)}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => applyDuration(p.duration, p.label)}
+                        className="min-h-[40px] rounded-full border border-light-200 bg-white px-3 text-sm font-semibold text-light-700 hover:border-futureOrange-500 dark:border-night-100 dark:bg-night-300 dark:text-snow-100"
+                      >
+                        {presetText(p)}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="grid w-full grid-cols-3 gap-2" role="group" aria-label="Schnellwahl">
             {COUNTDOWN_PRESETS_MIN.map((min) => (
               <button
@@ -423,9 +511,22 @@ export default function Timer() {
               Setzen
             </button>
           </form>
-          <p className="-mt-2 h-4 text-xs text-light-500 dark:text-snow-300">
-            {inputError ? "Bitte Minuten (7, 1,5) oder m:ss / h:mm:ss eingeben, höchstens 24 h." : `Eingestellt: ${formatDuration(countdown.duration)}`}
-          </p>
+          <div className="-mt-2 flex min-h-[40px] w-full items-center justify-center gap-3 text-xs text-light-500 dark:text-snow-300">
+            <span>
+              {inputError ? "Bitte Minuten (7, 1,5) oder m:ss / h:mm:ss eingeben, höchstens 24 h." : `Eingestellt: ${formatDuration(countdown.duration)}`}
+            </span>
+            {!inputError && (isPreset || presets.length < MAX_PRESETS) && (
+              <button
+                type="button"
+                onClick={toggleCurrentPreset}
+                aria-pressed={isPreset}
+                title={isPreset ? "Aus den eigenen Vorlagen entfernen" : "Name und Dauer als eigene Vorlage merken"}
+                className="min-h-[40px] px-1 font-semibold text-futureOrange-600 hover:underline dark:text-futureOrange-500"
+              >
+                {isPreset ? "★ Vorlage" : "☆ Als Vorlage merken"}
+              </button>
+            )}
+          </div>
 
         </section>
       ) : (
