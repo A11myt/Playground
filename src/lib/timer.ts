@@ -10,6 +10,10 @@ export const TIMER_KEY = "timer.state";
 export const MAX_COUNTDOWN_MS = 24 * 60 * 60 * 1000;
 export const COUNTDOWN_PRESETS_MIN = [1, 3, 5, 10, 15, 25] as const;
 export const MAX_LAPS = 99;
+/** How many countdowns can exist at the same time. */
+export const MAX_TIMERS = 8;
+/** Longest name of a countdown ("Nudeln", "Tee"). */
+export const MAX_LABEL_LENGTH = 30;
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -33,17 +37,32 @@ export interface Stopwatch {
   laps: number[];
 }
 
-export type TimerMode = "countdown" | "stopwatch";
+export type TimerMode = "countdown" | "interval" | "stopwatch";
+
+/** One of several countdowns, each with its own optional name. */
+export interface NamedCountdown {
+  /** Positive integer, unique within the state. */
+  id: number;
+  /** Optional name; empty shows as "Timer 2" etc. */
+  label: string;
+  countdown: Countdown;
+}
 
 export interface TimerState {
   mode: TimerMode;
-  countdown: Countdown;
+  /** At least one countdown, in the order they were added. */
+  timers: NamedCountdown[];
+  /** The countdown shown big (and controlled by the keyboard). */
+  activeId: number;
   stopwatch: Stopwatch;
 }
 
+const DEFAULT_COUNTDOWN: Countdown = { duration: 5 * MINUTE, remaining: 5 * MINUTE, endAt: null };
+
 export const initialTimerState: TimerState = {
   mode: "countdown",
-  countdown: { duration: 5 * MINUTE, remaining: 5 * MINUTE, endAt: null },
+  timers: [{ id: 1, label: "", countdown: DEFAULT_COUNTDOWN }],
+  activeId: 1,
   stopwatch: { elapsed: 0, startAt: null, laps: [] },
 };
 
@@ -129,6 +148,80 @@ export function addToCountdown(c: Countdown, ms: number, now: number): Countdown
   return c.endAt === null ? { ...c, remaining } : { ...c, remaining, endAt: now + remaining };
 }
 
+// --- Several countdowns -------------------------------------------------------
+
+/** The countdown shown big; falls back to the first one. */
+export function activeTimer(state: TimerState): NamedCountdown {
+  return state.timers.find((t) => t.id === state.activeId) ?? state.timers[0];
+}
+
+/** Name to show: the own name, or "Timer 2" by position. */
+export function timerName(state: TimerState, id: number): string {
+  const index = state.timers.findIndex((t) => t.id === id);
+  const timer = state.timers[index];
+  if (!timer) return "Timer";
+  return timer.label.trim() || `Timer ${index + 1}`;
+}
+
+/** Applies `fn` to the countdown with the given id. */
+export function updateTimer(state: TimerState, id: number, fn: (c: Countdown) => Countdown): TimerState {
+  return { ...state, timers: state.timers.map((t) => (t.id === id ? { ...t, countdown: fn(t.countdown) } : t)) };
+}
+
+export function renameTimer(state: TimerState, id: number, label: string): TimerState {
+  const clean = label.replace(/\s+/g, " ").trimStart().slice(0, MAX_LABEL_LENGTH);
+  return { ...state, timers: state.timers.map((t) => (t.id === id ? { ...t, label: clean } : t)) };
+}
+
+export const canAddTimer = (state: TimerState) => state.timers.length < MAX_TIMERS;
+
+/**
+ * Adds a stopped countdown at the end and makes it the active one.
+ * Does nothing once MAX_TIMERS exist.
+ */
+export function addTimer(state: TimerState, duration: number, label = ""): TimerState {
+  if (!canAddTimer(state)) return state;
+  const id = Math.max(0, ...state.timers.map((t) => t.id)) + 1;
+  const timer: NamedCountdown = { id, label: label.slice(0, MAX_LABEL_LENGTH), countdown: setCountdown(duration) };
+  return { ...state, timers: [...state.timers, timer], activeId: id };
+}
+
+/**
+ * Removes a countdown (the last one can't be removed). If it was the active
+ * one, its neighbour becomes active.
+ */
+export function removeTimer(state: TimerState, id: number): TimerState {
+  const index = state.timers.findIndex((t) => t.id === id);
+  if (index < 0 || state.timers.length <= 1) return state;
+  const timers = state.timers.filter((t) => t.id !== id);
+  const activeId = state.activeId === id ? timers[Math.min(index, timers.length - 1)].id : state.activeId;
+  return { ...state, timers, activeId };
+}
+
+/** Running countdowns, the one ending first first. */
+export function runningTimers(state: TimerState, now: number): NamedCountdown[] {
+  return state.timers
+    .filter((t) => isCountdownRunning(t.countdown))
+    .sort((a, b) => countdownRemaining(a.countdown, now) - countdownRemaining(b.countdown, now));
+}
+
+/** Ids of running countdowns that reached zero at `now`. */
+export function finishedTimerIds(state: TimerState, now: number): number[] {
+  return state.timers
+    .filter((t) => isCountdownRunning(t.countdown) && countdownRemaining(t.countdown, now) === 0)
+    .map((t) => t.id);
+}
+
+/** Stops every running countdown that reached zero (keeps it at 0:00). */
+export function settleFinished(state: TimerState, now: number): TimerState {
+  const ids = finishedTimerIds(state, now);
+  if (!ids.length) return state;
+  return {
+    ...state,
+    timers: state.timers.map((t) => (ids.includes(t.id) ? { ...t, countdown: pauseCountdown(t.countdown, now) } : t)),
+  };
+}
+
 // --- Stopwatch ---------------------------------------------------------------
 
 export function stopwatchElapsed(s: Stopwatch, now: number): number {
@@ -178,7 +271,26 @@ function parseStopwatch(v: unknown): Stopwatch | null {
   return { elapsed, startAt, laps: laps.filter(isTime).slice(0, MAX_LAPS) };
 }
 
-/** Parses stored JSON; broken parts fall back to their initial value. */
+function parseTimers(v: unknown): NamedCountdown[] | null {
+  if (!Array.isArray(v)) return null;
+  const seen = new Set<number>();
+  const timers: NamedCountdown[] = [];
+  for (const item of v) {
+    if (typeof item !== "object" || item === null) continue;
+    const { id, label, countdown } = item as Record<string, unknown>;
+    const parsed = parseCountdown(countdown);
+    if (!parsed || typeof id !== "number" || !Number.isInteger(id) || id <= 0 || seen.has(id)) continue;
+    seen.add(id);
+    timers.push({ id, label: typeof label === "string" ? label.slice(0, MAX_LABEL_LENGTH) : "", countdown: parsed });
+    if (timers.length >= MAX_TIMERS) break;
+  }
+  return timers.length ? timers : null;
+}
+
+/**
+ * Parses stored JSON; broken parts fall back to their initial value.
+ * Older versions stored a single `countdown`, it becomes the only timer.
+ */
 export function parseTimerState(raw: string | null): TimerState {
   if (raw === null) return initialTimerState;
   let data: unknown;
@@ -189,9 +301,13 @@ export function parseTimerState(raw: string | null): TimerState {
   }
   if (typeof data !== "object" || data === null) return initialTimerState;
   const v = data as Record<string, unknown>;
+  const legacy = parseCountdown(v.countdown);
+  const timers = parseTimers(v.timers) ?? (legacy ? [{ id: 1, label: "", countdown: legacy }] : initialTimerState.timers);
+  const activeId = timers.some((t) => t.id === v.activeId) ? (v.activeId as number) : timers[0].id;
   return {
-    mode: v.mode === "stopwatch" ? "stopwatch" : "countdown",
-    countdown: parseCountdown(v.countdown) ?? initialTimerState.countdown,
+    mode: v.mode === "stopwatch" || v.mode === "interval" ? v.mode : "countdown",
+    timers,
+    activeId,
     stopwatch: parseStopwatch(v.stopwatch) ?? initialTimerState.stopwatch,
   };
 }
@@ -200,14 +316,28 @@ export function parseTimerState(raw: string | null): TimerState {
 
 /**
  * Short status for the browser tab title, so a running clock can be seen
- * from another tab: "⏰ Zeit abgelaufen!" after the alarm rang, "⏳ 4:05"
- * while the countdown runs, "⏱ 1:23" while the stopwatch runs (the
- * countdown wins if both run). Null when nothing runs.
+ * from another tab:
+ * - "⏰ Zeit abgelaufen!" (or "⏰ Nudeln abgelaufen!", "⏰ 2 Timer
+ *   abgelaufen!") for countdowns whose alarm rang (`rang` = their ids),
+ * - "⏳ 4:05" for the running countdown that ends first, with its name if it
+ *   has one and "(+2)" for further running ones,
+ * - "⏱ 1:23" while only the stopwatch runs.
+ * Null when nothing runs.
  */
-export function timerTitle(state: TimerState, now: number, rang: boolean): string | null {
-  const { countdown, stopwatch } = state;
-  if (rang && !isCountdownRunning(countdown) && isCountdownDone(countdown, now)) return "⏰ Zeit abgelaufen!";
-  if (isCountdownRunning(countdown)) return `⏳ ${formatDuration(countdownRemaining(countdown, now), "up")}`;
+export function timerTitle(state: TimerState, now: number, rang: readonly number[]): string | null {
+  const rung = state.timers.filter(
+    (t) => rang.includes(t.id) && !isCountdownRunning(t.countdown) && isCountdownDone(t.countdown, now),
+  );
+  if (rung.length > 1) return `⏰ ${rung.length} Timer abgelaufen!`;
+  if (rung.length === 1) return rung[0].label.trim() ? `⏰ ${rung[0].label.trim()} abgelaufen!` : "⏰ Zeit abgelaufen!";
+  const running = runningTimers(state, now);
+  if (running.length) {
+    const [first] = running;
+    const name = first.label.trim() ? ` ${first.label.trim()}` : "";
+    const more = running.length > 1 ? ` (+${running.length - 1})` : "";
+    return `⏳ ${formatDuration(countdownRemaining(first.countdown, now), "up")}${name}${more}`;
+  }
+  const { stopwatch } = state;
   if (isStopwatchRunning(stopwatch)) return `⏱ ${formatDuration(stopwatchElapsed(stopwatch, now))}`;
   return null;
 }
@@ -224,5 +354,6 @@ export function timerKeyAction(key: string, mode: TimerMode): TimerKeyAction | n
   if (key === "r" || key === "R") return "reset";
   if (mode === "stopwatch" && (key === "l" || key === "L")) return "lap";
   if (mode === "countdown" && key === "+") return "addMinute";
+  // interval: only Space and R
   return null;
 }

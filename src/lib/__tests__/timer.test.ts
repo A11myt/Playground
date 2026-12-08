@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_COUNTDOWN_MS,
+  MAX_LABEL_LENGTH,
   MAX_LAPS,
+  MAX_TIMERS,
+  activeTimer,
+  addTimer,
+  canAddTimer,
+  finishedTimerIds,
+  isCountdownRunning,
+  removeTimer,
+  renameTimer,
+  runningTimers,
+  settleFinished,
+  timerName,
+  updateTimer,
   addToCountdown,
   countdownRemaining,
   formatDuration,
@@ -131,14 +144,53 @@ describe("stopwatch", () => {
   });
 });
 
+const withCountdown = (c: ReturnType<typeof setCountdown>, label = "") => ({
+  ...initialTimerState,
+  timers: [{ id: 1, label, countdown: c }],
+});
+
 describe("parseTimerState", () => {
   it("round-trips a valid state", () => {
     const state = {
       mode: "stopwatch" as const,
-      countdown: { duration: MIN, remaining: 30_000, endAt: 123 },
+      timers: [
+        { id: 1, label: "", countdown: { duration: MIN, remaining: 30_000, endAt: 123 } },
+        { id: 4, label: "Tee", countdown: { duration: 4 * MIN, remaining: 4 * MIN, endAt: null } },
+      ],
+      activeId: 4,
       stopwatch: { elapsed: 10, startAt: null, laps: [5, 10] },
     };
     expect(parseTimerState(JSON.stringify(state))).toEqual(state);
+  });
+
+  it("turns the single countdown of older versions into the only timer", () => {
+    const old = {
+      mode: "countdown",
+      countdown: { duration: MIN, remaining: 30_000, endAt: 123 },
+      stopwatch: { elapsed: 0, startAt: null, laps: [] },
+    };
+    const parsed = parseTimerState(JSON.stringify(old));
+    expect(parsed.timers).toEqual([{ id: 1, label: "", countdown: old.countdown }]);
+    expect(parsed.activeId).toBe(1);
+  });
+
+  it("drops broken or duplicate timers and fixes a missing active id", () => {
+    const ok = { duration: MIN, remaining: MIN, endAt: null };
+    const parsed = parseTimerState(
+      JSON.stringify({
+        timers: [{ id: 2, label: 5, countdown: ok }, { id: 2, countdown: ok }, { id: -1, countdown: ok }, { id: 3, countdown: { duration: -1 } }, "x"],
+        activeId: 9,
+      }),
+    );
+    expect(parsed.timers).toEqual([{ id: 2, label: "", countdown: ok }]);
+    expect(parsed.activeId).toBe(2);
+    expect(parseTimerState(JSON.stringify({ timers: [] })).timers).toEqual(initialTimerState.timers);
+  });
+
+  it("keeps at most MAX_TIMERS", () => {
+    const ok = { duration: MIN, remaining: MIN, endAt: null };
+    const timers = Array.from({ length: MAX_TIMERS + 3 }, (_, i) => ({ id: i + 1, label: "", countdown: ok }));
+    expect(parseTimerState(JSON.stringify({ timers })).timers).toHaveLength(MAX_TIMERS);
   });
 
   it("falls back to the initial state for missing or broken data", () => {
@@ -147,8 +199,52 @@ describe("parseTimerState", () => {
     expect(parseTimerState("42")).toEqual(initialTimerState);
     const partial = parseTimerState(JSON.stringify({ mode: "x", countdown: { duration: -1 }, stopwatch: { elapsed: 5, startAt: null, laps: [1, "a", 3] } }));
     expect(partial.mode).toBe("countdown");
-    expect(partial.countdown).toEqual(initialTimerState.countdown);
+    expect(partial.timers).toEqual(initialTimerState.timers);
     expect(partial.stopwatch.laps).toEqual([1, 3]);
+  });
+});
+
+describe("several countdowns", () => {
+  it("adds timers with new ids, makes them active and stops at MAX_TIMERS", () => {
+    let s = addTimer(initialTimerState, 3 * MIN, "Eier");
+    expect(s.timers.map((t) => t.id)).toEqual([1, 2]);
+    expect(activeTimer(s)).toMatchObject({ id: 2, label: "Eier", countdown: { duration: 3 * MIN } });
+    while (canAddTimer(s)) s = addTimer(s, MIN);
+    expect(s.timers).toHaveLength(MAX_TIMERS);
+    expect(addTimer(s, MIN)).toBe(s);
+  });
+
+  it("names unnamed timers by position", () => {
+    const s = renameTimer(addTimer(addTimer(initialTimerState, MIN), MIN), 2, "  Nudeln   al dente ");
+    expect(timerName(s, 1)).toBe("Timer 1");
+    expect(timerName(s, 2)).toBe("Nudeln al dente");
+    expect(timerName(s, 3)).toBe("Timer 3");
+    expect(renameTimer(s, 1, "x".repeat(50)).timers[0].label).toHaveLength(MAX_LABEL_LENGTH);
+  });
+
+  it("removes a timer, the neighbour becomes active, the last one stays", () => {
+    const s = addTimer(addTimer(initialTimerState, MIN), MIN); // ids 1,2,3, active 3
+    const a = removeTimer(s, 3);
+    expect(a.timers.map((t) => t.id)).toEqual([1, 2]);
+    expect(a.activeId).toBe(2);
+    const b = removeTimer({ ...s, activeId: 1 }, 1);
+    expect(b.activeId).toBe(2);
+    expect(removeTimer({ ...s, activeId: 1 }, 2).activeId).toBe(1);
+    expect(removeTimer(initialTimerState, 1)).toBe(initialTimerState);
+  });
+
+  it("runs each countdown on its own and settles finished ones", () => {
+    let s = addTimer(initialTimerState, 2000); // timer 2: 2 s
+    s = updateTimer(s, 1, (c) => startCountdown(c, 0)); // 5 min
+    s = updateTimer(s, 2, (c) => startCountdown(c, 0));
+    expect(runningTimers(s, 1000).map((t) => t.id)).toEqual([2, 1]);
+    expect(finishedTimerIds(s, 1000)).toEqual([]);
+    expect(finishedTimerIds(s, 2500)).toEqual([2]);
+    const settled = settleFinished(s, 2500);
+    expect(isCountdownRunning(settled.timers[1].countdown)).toBe(false);
+    expect(countdownRemaining(settled.timers[1].countdown, 2500)).toBe(0);
+    expect(isCountdownRunning(settled.timers[0].countdown)).toBe(true);
+    expect(settleFinished(settled, 2500)).toBe(settled);
   });
 });
 
@@ -156,33 +252,39 @@ describe("timerTitle", () => {
   const base = initialTimerState;
 
   it("is null while nothing runs", () => {
-    expect(timerTitle(base, 0, false)).toBeNull();
+    expect(timerTitle(base, 0, [])).toBeNull();
   });
 
   it("shows the countdown, rounded up", () => {
-    const state = { ...base, countdown: startCountdown(setCountdown(5 * 60_000), 0) };
-    expect(timerTitle(state, 500, false)).toBe("⏳ 5:00");
-    expect(timerTitle(state, 60_000, false)).toBe("⏳ 4:00");
+    const state = withCountdown(startCountdown(setCountdown(5 * 60_000), 0));
+    expect(timerTitle(state, 500, [])).toBe("⏳ 5:00");
+    expect(timerTitle(state, 60_000, [])).toBe("⏳ 4:00");
   });
 
   it("shows the stopwatch, rounded down", () => {
     const state = { ...base, stopwatch: startStopwatch(resetStopwatch(), 0) };
-    expect(timerTitle(state, 83_900, false)).toBe("⏱ 1:23");
+    expect(timerTitle(state, 83_900, [])).toBe("⏱ 1:23");
   });
 
   it("prefers the countdown when both run", () => {
-    const state = {
-      ...base,
-      countdown: startCountdown(setCountdown(60_000), 0),
-      stopwatch: startStopwatch(resetStopwatch(), 0),
-    };
-    expect(timerTitle(state, 10_000, false)).toBe("⏳ 0:50");
+    const state = { ...withCountdown(startCountdown(setCountdown(60_000), 0)), stopwatch: startStopwatch(resetStopwatch(), 0) };
+    expect(timerTitle(state, 10_000, [])).toBe("⏳ 0:50");
+  });
+
+  it("shows the countdown that ends first, its name and how many more run", () => {
+    let s = renameTimer(addTimer(initialTimerState, 60_000), 2, "Tee");
+    s = updateTimer(s, 1, (c) => startCountdown(c, 0));
+    s = updateTimer(s, 2, (c) => startCountdown(c, 0));
+    expect(timerTitle(s, 0, [])).toBe("⏳ 1:00 Tee (+1)");
   });
 
   it("says when the alarm rang, but not for a countdown that only ran out while closed", () => {
-    const done = { ...base, countdown: pauseCountdown(startCountdown(setCountdown(1000), 0), 2000) };
-    expect(timerTitle(done, 2000, true)).toBe("⏰ Zeit abgelaufen!");
-    expect(timerTitle(done, 2000, false)).toBeNull();
+    const done = withCountdown(pauseCountdown(startCountdown(setCountdown(1000), 0), 2000));
+    expect(timerTitle(done, 2000, [1])).toBe("⏰ Zeit abgelaufen!");
+    expect(timerTitle(done, 2000, [])).toBeNull();
+    expect(timerTitle({ ...done, timers: [{ ...done.timers[0], label: "Eier" }] }, 2000, [1])).toBe("⏰ Eier abgelaufen!");
+    const two = { ...done, timers: [...done.timers, { ...done.timers[0], id: 2 }] };
+    expect(timerTitle(two, 2000, [1, 2])).toBe("⏰ 2 Timer abgelaufen!");
   });
 });
 
@@ -193,6 +295,14 @@ describe("timerKeyAction", () => {
       expect(timerKeyAction("r", mode)).toBe("reset");
       expect(timerKeyAction("R", mode)).toBe("reset");
     }
+  });
+
+  it("offers only Space and R in interval mode", () => {
+    expect(timerKeyAction(" ", "interval")).toBe("toggle");
+    expect(timerKeyAction("r", "interval")).toBe("reset");
+    expect(timerKeyAction("l", "interval")).toBeNull();
+    expect(timerKeyAction("+", "interval")).toBeNull();
+    expect(parseTimerState(JSON.stringify({ mode: "interval" })).mode).toBe("interval");
   });
 
   it("only offers lap for the stopwatch and +1 min for the countdown", () => {

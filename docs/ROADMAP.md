@@ -14,8 +14,9 @@ beschlossen.
 - **Tool 11+:** Taste `0` ist jetzt Tool 10 (Timer), damit ist die
   Ziffernreihe voll. Ein elftes Tool bräuchte eine neue Idee (z. B.
   zweistellige Eingabe oder nur über Seitenleiste/Wischen erreichbar).
-- **Timer ausbauen:** Benachrichtigung bei gesperrtem Handy (Notification
-  API, braucht HTTPS und Service Worker), mehrere Timer gleichzeitig.
+- **Timer am gesperrten Handy:** Die Benachrichtigung kommt nur, solange der
+  Browser die Seite noch weckt. Wirklich pünktlich ginge es nur mit Web Push
+  (Server) oder einer nativen Hülle. Bis dahin: „Bildschirm anlassen“.
 
 ## Bald
 
@@ -38,7 +39,25 @@ beschlossen.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
 
-## In Arbeit: „Meine Daten“ (Draft-PR, mehrere Läufe)
+## Erledigt: Timer ausbauen (Draft-PR, wartet auf Review)
+
+- [x] Mehrere Countdowns parallel, optional mit Namen, jeder mit eigenem
+      Alarm; Tab-Titel zeigt den nächsten ablaufenden. Alte Speicherstände
+      (ein `countdown`) werden zum einzigen Timer.
+- [x] Eigene Vorlagen („Tee · 4:00“) zusätzlich zur festen Schnellwahl,
+      eigener Key `timer.presets`, in „Meine Daten“ zusammenführbar. Läuft
+      der angezeigte Timer, startet eine Vorlage einen zweiten daneben.
+- [x] Intervall-Modus (dritter Reiter): Pomodoro, Tabata, 40/20 oder
+      eigener Plan, eigener Ton je Phase, über Zeitstempel wie die Stoppuhr
+      (`src/lib/interval.ts`, Key `timer.interval`).
+- [x] Alarm, der bis zum Bestätigen wiederholt („Alarm aus“-Leiste auf
+      jedem Tool, `Esc`), Dauer einstellbar, und optionale Benachrichtigung,
+      wenn der Tab im Hintergrund ist (`public/timer-sw.js`, nur für
+      Benachrichtigungen, ohne Caching). Einstellungen unter `timer.settings`.
+- [x] Abschluss: „Bildschirm anlassen, solange ein Timer läuft“ (Wake Lock),
+      Doku, e2e.
+
+## Erledigt: „Meine Daten“
 
 - [x] Daten-Dialog: Übersicht pro Tool, Zurücksetzen, Sicherung als
       JSON-Datei herunterladen und mit Vorschau wiederherstellen.

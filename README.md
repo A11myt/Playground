@@ -17,12 +17,13 @@ Timer, Farbschema), setzt einzelne Tools zurück (zweimal tippen) und lädt
 alles als JSON-Sicherung herunter (`playground-backup-JJJJ-MM-TT.json`).
 „Sicherung laden …“ zeigt vor dem Übernehmen pro Tool, was in der Datei steht
 und was gerade gespeichert ist; nur die angehakten Tools werden übernommen.
-Prio List und Weather werden dabei standardmäßig **zusammengeführt** (per
+Prio List, Weather und die Timer-Vorlagen werden dabei standardmäßig **zusammengeführt** (per
 Knopf auf „Ersetzen“ umschaltbar): Neue Aufgaben kommen ans Ende, gleiche
 Aufgaben (gleicher Text, Groß-/Kleinschreibung egal) gelten als erledigt,
 wenn sie es auf einem der Geräte sind, und bekommen ein fehlendes
 Fälligkeitsdatum; gemerkte Orte werden vereinigt (max. 8), aktueller Ort und
-Einheit bleiben. Gelöschte Aufgaben kommen beim Zusammenführen zurück, wenn
+Einheit bleiben; neue Timer-Vorlagen kommen dazu, laufende Timer bleiben.
+Gelöschte Aufgaben kommen beim Zusammenführen zurück, wenn
 das andere Gerät sie noch hat (es gibt keine Löschliste). Die übrigen Tools
 werden ersetzt.
 Der Dialog zeigt, wann zuletzt gesichert wurde (Datei oder Link,
@@ -56,7 +57,7 @@ Daten trägt dort seinen Bereich in `DATA_AREAS` ein und liest seine Keys in
 | 7 | Scroll Animation | CSS `animation-timeline: view()` zum Einblenden beim Scrollen |
 | 8 | Colors | Komplette Palette aus `tailwind.config.ts`, Klick kopiert die Klasse |
 | 9 | Weather | Aktuelles Wetter, die nächsten 24 Stunden (seitlich scrollbar) und 7 Tage Vorhersage (Open-Meteo, ohne API-Key), Ortssuche oder eigener Standort, °C/°F umschaltbar; merkt sich Ort und Einheit. Mit ☆ kommen bis zu 8 Orte in die Schnellauswahl (Chips unter der Suche) |
-| 10 | Timer | Countdown mit Schnellwahl (1–25 min), eigener Dauer (`7`, `1,5`, `2:30`, `1:00:00`), „+1 min“ und Alarm (Piepton + Vibration); Stoppuhr mit Runden. Läuft über Zeitstempel weiter, auch bei gesperrtem Handy oder nach Neuladen. Restzeit steht im Tab-Titel; Tastatur: Leertaste Start/Pause, `R` Zurücksetzen, `+` 1 min, `L` Runde |
+| 10 | Timer | Countdown mit Schnellwahl (1–25 min), eigener Dauer (`7`, `1,5`, `2:30`, `1:00:00`), „+1 min“ und Alarm (Piepton + Vibration). Mit „+ Timer“ laufen bis zu 8 Countdowns parallel, jeder optional mit Namen („Nudeln“, „Tee“) und eigenem Alarm; die Chips oben wechseln, ✕ entfernt einen. „☆ Als Vorlage merken“ legt Name + Dauer als eigene Vorlage ab („Tee · 4:00“, bis 12, „Bearbeiten“ löscht). Läuft der angezeigte Timer, startet eine Vorlage/Schnellwahl einen zweiten Timer daneben, statt ihn anzuhalten. Intervall-Modus für Pomodoro (25/5 × 4), Tabata (20 s/10 s × 8), 40/20 × 8 oder eigene Arbeit/Pause/Runden: zwei hohe Pieptöne = Arbeit, ein tiefer = Pause, Fortschrittsbalken, Tab-Titel `🔁 Arbeit 3/8 0:12`. Der Alarm wiederholt sich (einstellbar: einmal, 30 s, 1 min, 3 min), bis man „Alarm aus“ tippt; die Leiste dafür erscheint unten auf jedem Tool (`Esc` geht auch). Unter „Alarm:“ optional eine Browser-Benachrichtigung, wenn der Tab im Hintergrund ist, und „Bildschirm anlassen“, solange ein Timer läuft (beides nur über HTTPS oder localhost). Stoppuhr mit Runden. Läuft über Zeitstempel weiter, auch bei gesperrtem Handy oder nach Neuladen. Restzeit steht im Tab-Titel (der nächste ablaufende Countdown mit Name, z. B. `⏳ 2:59 Tee (+1)`); Tastatur: Leertaste Start/Pause (bei klingelndem Alarm: Alarm aus), `R` Zurücksetzen, `+` 1 min, `L` Runde, `Esc` Alarm aus |
 
 ## Stack
 
