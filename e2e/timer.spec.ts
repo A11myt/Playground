@@ -227,3 +227,40 @@ test("interval mode switches between work and rest and finishes", async ({ page 
   await expect(activePage(page).getByText("Fertig!")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("alarm keeps ringing until it is switched off, from any tool", async ({ page }, testInfo) => {
+  const errors = collectErrors(page);
+  await page.goto("/#timer");
+  const timer = activePage(page);
+
+  // Settings: the notification switch explains itself (headless Chromium
+  // always reports notifications as blocked, so it can't be switched on here).
+  await timer.getByText(/^Alarm: 1 min wiederholen/).click();
+  await expect(timer.getByLabel(/Benachrichtigen, wenn/)).toBeVisible();
+  await expect(timer.getByText(/blockiert|fragt beim Einschalten|Hintergrund ist\. Am Handy/)).toBeVisible();
+
+  await timer.getByLabel(/Eigene Dauer/).fill("0:01");
+  await timer.getByRole("button", { name: "Setzen", exact: true }).click();
+  await timer.getByRole("button", { name: "Start" }).click();
+  const bar = page.getByRole("alert").filter({ hasText: "Alarm aus" });
+  await expect(bar).toContainText("Zeit abgelaufen", { timeout: 5000 });
+
+  // Still ringing after a repeat, also when another tool is shown.
+  if (testInfo.project.name === "desktop") await page.keyboard.press("1");
+  else await page.goto("/#timer"); // mobile: stay; swiping is covered elsewhere
+  await page.waitForTimeout(4500);
+  await expect(bar).toBeVisible();
+  await bar.getByRole("button", { name: "Alarm aus" }).click();
+  await expect(bar).toHaveCount(0);
+
+  // "einmal": the bar goes away by itself.
+  await page.goto("/#timer");
+  await page.reload();
+  const again = activePage(page);
+  await again.getByText(/^Alarm:/).click();
+  await again.getByRole("group", { name: "Alarm wiederholen" }).getByRole("button", { name: "einmal" }).click();
+  await again.getByRole("button", { name: /Start|Neu starten/ }).click();
+  await expect(page.getByText("Zeit abgelaufen!")).toBeVisible({ timeout: 5000 });
+  await expect(bar).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

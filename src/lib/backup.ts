@@ -7,6 +7,7 @@ import { PRIO_STORAGE_KEY, daysUntil, localIsoDate, mergePrioItems, parsePrioIte
 import { THEME_STORAGE_KEY, parseStoredTheme } from "./theme";
 import { TIMER_KEY, formatDuration, parseTimerState } from "./timer";
 import { TIMER_PRESETS_KEY, mergePresets, parseTimerPresets } from "./timerPresets";
+import { DEFAULT_ALARM_REPEAT, TIMER_SETTINGS_KEY, parseTimerSettings, repeatText } from "./alarm";
 import { INTERVAL_KEY, parseIntervalState, planText } from "./interval";
 import {
   WEATHER_FAVORITES_KEY,
@@ -145,7 +146,7 @@ export const DATA_AREAS: readonly DataArea[] = [
     id: "timer",
     label: "Timer",
     tool: 10,
-    keys: [TIMER_KEY, TIMER_PRESETS_KEY, INTERVAL_KEY],
+    keys: [TIMER_KEY, TIMER_PRESETS_KEY, INTERVAL_KEY, TIMER_SETTINGS_KEY],
     isValid: (key, raw) =>
       key === TIMER_PRESETS_KEY
         ? parseTimerPresets(raw) !== null
@@ -162,6 +163,9 @@ export const DATA_AREAS: readonly DataArea[] = [
       if (presets.length) parts.push(plural(presets.length, "Vorlage", "Vorlagen"));
       const interval = values[INTERVAL_KEY] ? parseIntervalState(values[INTERVAL_KEY]) : null;
       if (interval) parts.push(`Intervall ${planText(interval.plan)}`);
+      const settings = parseTimerSettings(values[TIMER_SETTINGS_KEY] ?? null);
+      if (settings.alarmRepeat !== DEFAULT_ALARM_REPEAT) parts.push(settings.alarmRepeat ? `Alarm ${repeatText(settings.alarmRepeat)}` : "Alarm einmal");
+      if (settings.notify) parts.push("Benachrichtigung an");
       if (state.timers.some((t) => t.countdown.endAt !== null) || state.stopwatch.startAt !== null || interval?.startAt != null) parts.push("läuft");
       return parts.join(", ");
     },

@@ -1,4 +1,24 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  ALARM_REPEAT_CHOICES,
+  TIMER_SETTINGS_KEY,
+  alarmStep,
+  alarmText,
+  defaultTimerSettings,
+  parseTimerSettings,
+  repeatText,
+  startAlarm,
+  type Alarm,
+  type NotifySupport,
+  type TimerSettings,
+} from "@/lib/alarm";
+import {
+  closeAlarmNotifications,
+  currentNotifySupport,
+  enableNotifications,
+  showAlarmNotification,
+} from "@/components/utils/timerNotify";
 import { useStorageChange } from "@/components/utils/useStorageChange";
 import {
   COUNTDOWN_PRESETS_MIN,
@@ -180,16 +200,38 @@ export default function Timer() {
     }
   };
 
+  const [settings, setSettings] = useState<TimerSettings>(defaultTimerSettings);
+  const loadSettings = () => {
+    try {
+      setSettings(parseTimerSettings(localStorage.getItem(TIMER_SETTINGS_KEY)));
+    } catch {
+      // storage blocked
+    }
+  };
+  const [notify, setNotify] = useState<NotifySupport>("unsupported");
+
   useEffect(() => {
     loadStored();
     loadPresets();
     loadInterval();
+    loadSettings();
+    setNotify(currentNotifySupport());
     setLoaded(true);
   }, []);
   // Restored from a backup, reset, or started/paused in another tab.
   useStorageChange([TIMER_KEY], loadStored);
   useStorageChange([TIMER_PRESETS_KEY], loadPresets);
   useStorageChange([INTERVAL_KEY], loadInterval);
+  useStorageChange([TIMER_SETTINGS_KEY], loadSettings);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+      // quota or blocked storage
+    }
+  }, [settings, loaded]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -219,10 +261,33 @@ export default function Timer() {
     }
   }, [presets, loaded]);
 
-  // Tick only while a clock runs. Both clocks keep running when another tool
-  // is shown (all tools stay mounted), so the alarm also rings from there.
+  /** The alarm that rings again every few seconds until "Alarm aus". */
+  const [alarm, setAlarm] = useState<Alarm | null>(null);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  /** Rings now, keeps ringing and notifies if the tab is in the background. */
+  const raiseAlarm = useCallback(
+    (text: string, t: number) => {
+      ring();
+      setAlarm(startAlarm(text, t));
+      if (settingsRef.current.notify && document.visibilityState === "hidden") void showAlarmNotification(text);
+    },
+    [ring],
+  );
+  const stopAlarm = () => {
+    if (!alarm) return;
+    setAlarm(null);
+    void closeAlarmNotifications();
+  };
+
+  // Tick only while a clock runs or an alarm rings. Both clocks keep running
+  // when another tool is shown (all tools stay mounted), so the alarm also
+  // rings from there.
   const running =
-    state.timers.some((t) => isCountdownRunning(t.countdown)) || isStopwatchRunning(state.stopwatch) || isIntervalRunning(interval);
+    state.timers.some((t) => isCountdownRunning(t.countdown)) ||
+    isStopwatchRunning(state.stopwatch) ||
+    isIntervalRunning(interval) ||
+    alarm !== null;
   useEffect(() => {
     if (!running) return;
     setNow(Date.now());
@@ -230,15 +295,27 @@ export default function Timer() {
     return () => clearInterval(id);
   }, [running]);
 
-  // A countdown reached zero: stop it there and ring once (also when several
-  // end in the same tick).
+  // A countdown reached zero: stop it there and start the alarm (once, also
+  // when several end in the same tick).
   useEffect(() => {
     const ids = finishedTimerIds(state, now);
     if (!ids.length) return;
     setState((s) => settleFinished(s, now));
     setRang((r) => [...r.filter((id) => !ids.includes(id)), ...ids]);
-    ring();
-  }, [now, state, ring]);
+    raiseAlarm(alarmText(state.timers.filter((t) => ids.includes(t.id)).map((t) => t.label.trim())), now);
+  }, [now, state, raiseAlarm]);
+
+  // Repeat the alarm until it is switched off or the repeat time is over.
+  useEffect(() => {
+    if (!alarm) return;
+    const step = alarmStep(alarm, settings.alarmRepeat, now);
+    if (step === "ring") {
+      ring();
+      setAlarm({ ...alarm, lastRing: now });
+    } else if (step === "stop") {
+      setAlarm(null);
+    }
+  }, [now, alarm, settings.alarmRepeat, ring]);
 
   // Interval: chime on every phase change, ring and stop at the end. The
   // phase seen last is remembered only while running, so resuming or
@@ -251,15 +328,16 @@ export default function Timer() {
     }
     if (isIntervalFinished(interval, now)) {
       setIntervalState((s) => pauseInterval(s, now));
-      ring();
+      raiseAlarm("Intervall fertig", now);
       return;
     }
     const phase = intervalPhase(interval.plan, intervalElapsed(interval, now));
     if (lastPhase.current !== null && phase.index !== lastPhase.current && phase.kind !== "done") chime(phase.kind);
     lastPhase.current = phase.index;
-  }, [now, interval, ring, chime]);
+  }, [now, interval, raiseAlarm, chime]);
 
   const toggleInterval = () => {
+    stopAlarm();
     const t = Date.now();
     setNow(t);
     if (isIntervalRunning(interval)) {
@@ -269,7 +347,10 @@ export default function Timer() {
       setIntervalState((s) => startInterval(s, t));
     }
   };
-  const resetIntervalRun = () => setIntervalState((s) => resetInterval(s));
+  const resetIntervalRun = () => {
+    stopAlarm();
+    setIntervalState((s) => resetInterval(s));
+  };
   const setPlan = (plan: IntervalPlan) => setIntervalState(setIntervalPlan(plan));
 
   const update = (fn: (s: TimerState, t: number) => TimerState) => {
@@ -301,6 +382,7 @@ export default function Timer() {
    * more timers fit does it replace the running one, as before.
    */
   const applyDuration = (ms: number, label?: string) => {
+    stopAlarm();
     if (countdownRunning && canAddTimer(state)) {
       update((s) => addTimer(s, ms, label ?? ""));
       return;
@@ -319,6 +401,7 @@ export default function Timer() {
   const selectTimer = (id: number) => update((s) => ({ ...s, activeId: id }));
   const newTimer = () => update((s) => addTimer(s, initialTimerState.timers[0].countdown.duration));
   const deleteTimer = () => {
+    stopAlarm();
     clearRang(active.id);
     update((s) => removeTimer(s, s.activeId));
   };
@@ -345,6 +428,7 @@ export default function Timer() {
   };
 
   const toggleCountdown = () => {
+    stopAlarm();
     if (countdownRunning) {
       updateActive(pauseCountdown);
     } else {
@@ -357,6 +441,7 @@ export default function Timer() {
   const addMinute = () => updateActive((c, t) => addToCountdown(c, MINUTE, t));
 
   const reset = () => {
+    stopAlarm();
     clearRang(active.id);
     updateActive(resetCountdown);
   };
@@ -393,12 +478,23 @@ export default function Timer() {
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
   keyHandler.current = (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    // Escape switches a ringing alarm off, whichever tool is shown.
+    if (e.key === "Escape" && alarm) {
+      e.preventDefault();
+      stopAlarm();
+      return;
+    }
     if (!rootRef.current?.closest('[aria-hidden="false"]')) return;
     const target = e.target as HTMLElement | null;
     if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target.tagName))) return;
     const action = timerKeyAction(e.key, state.mode);
     if (!action) return;
     e.preventDefault();
+    // While it rings, Space only switches the alarm off (doesn't restart).
+    if (alarm && action === "toggle") {
+      stopAlarm();
+      return;
+    }
     if (state.mode === "interval") {
       if (action === "toggle") toggleInterval();
       else if (action === "reset") resetIntervalRun();
@@ -417,6 +513,23 @@ export default function Timer() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  const toggleNotify = async () => {
+    if (settings.notify) {
+      setSettings((s) => ({ ...s, notify: false }));
+      return;
+    }
+    const support = await enableNotifications();
+    setNotify(support);
+    if (support === "ok") setSettings((s) => ({ ...s, notify: true }));
+  };
+  const notifyHint: Record<NotifySupport, string> = {
+    ok: "Meldet sich, wenn der Tab im Hintergrund ist. Am Handy kann sie sich verspäten, solange der Browser schläft.",
+    default: "Der Browser fragt beim Einschalten nach der Erlaubnis.",
+    denied: "Im Browser blockiert: in den Website-Einstellungen erlauben.",
+    insecure: "Nur über HTTPS oder localhost möglich.",
+    unsupported: "Dieser Browser kann keine Benachrichtigungen.",
+  };
 
   const tab = (mode: TimerMode, label: string) => (
     <button
@@ -685,10 +798,68 @@ export default function Timer() {
           )}
         </section>
       )}
+      {state.mode !== "stopwatch" && (
+        <details className="w-full max-w-sm rounded-lg border border-light-200 text-sm dark:border-night-100">
+          <summary className="flex min-h-[44px] cursor-pointer items-center px-3 text-light-600 dark:text-snow-200">
+            Alarm: {settings.alarmRepeat ? `${repeatText(settings.alarmRepeat)} wiederholen` : "einmal"}
+            {settings.notify ? " · Benachrichtigung an" : ""}
+          </summary>
+          <div className="flex flex-col gap-3 px-3 pb-3">
+            <div role="group" aria-label="Alarm wiederholen" className="grid grid-cols-4 gap-1">
+              {ALARM_REPEAT_CHOICES.map((ms) => (
+                <button
+                  key={ms}
+                  type="button"
+                  aria-pressed={settings.alarmRepeat === ms}
+                  onClick={() => setSettings((s) => ({ ...s, alarmRepeat: ms }))}
+                  className={`min-h-[40px] rounded-md border px-2 text-sm font-semibold transition-colors ${settings.alarmRepeat === ms
+                    ? "border-futureOrange-500 text-futureOrange-600 dark:text-futureOrange-500"
+                    : "border-light-200 text-light-600 hover:border-futureOrange-500 dark:border-night-100 dark:text-snow-200"
+                    }`}
+                >
+                  {repeatText(ms)}
+                </button>
+              ))}
+            </div>
+            <label className="flex min-h-[40px] items-center gap-2 text-light-700 dark:text-snow-100">
+              <input
+                type="checkbox"
+                checked={settings.notify}
+                disabled={!settings.notify && (notify === "insecure" || notify === "unsupported" || notify === "denied")}
+                onChange={() => void toggleNotify()}
+                className="h-5 w-5 accent-futureOrange-500"
+              />
+              Benachrichtigen, wenn der Tab im Hintergrund ist
+            </label>
+            <p className="-mt-2 text-xs text-light-500 dark:text-snow-300">{notifyHint[notify]}</p>
+          </div>
+        </details>
+      )}
       <p className="text-xs text-light-500 touch:hidden dark:text-snow-300">
         Tastatur: <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen
         {state.mode === "countdown" ? <> · <kbd>+</kbd> 1 min</> : state.mode === "stopwatch" ? <> · <kbd>L</kbd> Runde</> : null}
+        {" · "}<kbd>Esc</kbd> Alarm aus
       </p>
+      {alarm &&
+        // Outside the tool pages, so it can be switched off from every tool.
+        createPortal(
+          <div
+            role="alert"
+            className="fixed inset-x-0 bottom-0 z-50 flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          >
+            <div className="flex w-full max-w-sm items-center gap-3 rounded-xl bg-futureOrange-500 p-3 text-white shadow-lg">
+              <span className="flex-1 font-semibold">⏰ {alarm.text}</span>
+              <button
+                type="button"
+                onClick={stopAlarm}
+                className="min-h-[44px] rounded-lg bg-white px-4 text-sm font-bold text-futureOrange-600"
+              >
+                Alarm aus
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
