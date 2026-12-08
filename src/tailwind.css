@@ -952,6 +952,10 @@ h4 {
   margin-bottom: 24rem !important;
 }
 
+.mb-auto {
+  margin-bottom: auto !important;
+}
+
 .ml-1 {
   margin-left: 0.25rem !important;
 }
@@ -974,6 +978,10 @@ h4 {
 
 .mt-1 {
   margin-top: 0.25rem !important;
+}
+
+.mt-\[12dvh\] {
+  margin-top: 12dvh !important;
 }
 
 .block {
@@ -1100,6 +1108,10 @@ h4 {
   max-height: calc(100dvh - 2rem) !important;
 }
 
+.max-h-\[min\(24rem\2c 55dvh\)\] {
+  max-height: min(24rem,55dvh) !important;
+}
+
 .min-h-0 {
   min-height: 0px !important;
 }
@@ -1186,6 +1198,10 @@ h4 {
 
 .w-\[min\(280px\2c 72vw\)\] {
   width: min(280px,72vw) !important;
+}
+
+.w-\[min\(34rem\2c calc\(100vw-2rem\)\)\] {
+  width: min(34rem,calc(100vw - 2rem)) !important;
 }
 
 .w-\[min\(36rem\2c calc\(100vw-2rem\)\)\] {
@@ -1493,6 +1509,10 @@ h4 {
 
 .border-r {
   border-right-width: 1px !important;
+}
+
+.border-t {
+  border-top-width: 1px !important;
 }
 
 .border-dashed {
@@ -2067,6 +2087,11 @@ h4 {
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow) !important;
 }
 
+.outline-none {
+  outline: 2px solid transparent !important;
+  outline-offset: 2px !important;
+}
+
 .ring {
   --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color) !important;
   --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color) !important;
@@ -2487,6 +2512,10 @@ p {
     display: inline !important;
   }
 
+  .touch\:flex {
+    display: flex !important;
+  }
+
   .touch\:hidden {
     display: none !important;
   }
@@ -2501,6 +2530,15 @@ p {
 
   .touch\:w-10 {
     width: 2.5rem !important;
+  }
+
+  .touch\:justify-center {
+    justify-content: center !important;
+  }
+
+  .touch\:px-0 {
+    padding-left: 0px !important;
+    padding-right: 0px !important;
   }
 
   .touch\:px-4 {
@@ -2611,6 +2649,10 @@ p {
   background-color: #f6600024 !important;
 }
 
+:is(.dark .dark\:bg-futureOrange-500\/20) {
+  background-color: rgb(var(--futureOrange-500) / 0.2) !important;
+}
+
 :is(.dark .dark\:bg-night-100) {
   --tw-bg-opacity: 1 !important;
   background-color: rgb(var(--night-100) / var(--tw-bg-opacity)) !important;
@@ -2715,6 +2757,14 @@ p {
 :is(.dark .dark\:placeholder\:text-snow-300)::placeholder {
   --tw-text-opacity: 1 !important;
   color: rgb(var(--snow-300) / var(--tw-text-opacity)) !important;
+}
+
+:is(.dark .dark\:placeholder\:text-snow-300\/70)::-moz-placeholder {
+  color: rgb(var(--snow-300) / 0.7) !important;
+}
+
+:is(.dark .dark\:placeholder\:text-snow-300\/70)::placeholder {
+  color: rgb(var(--snow-300) / 0.7) !important;
 }
 
 :is(.dark .dark\:odd\:bg-night-200:nth-child(odd)) {
@@ -2842,6 +2892,11 @@ p {
 
   .sm\:p-8 {
     padding: 2rem !important;
+  }
+
+  .sm\:px-3 {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
   }
 
   .sm\:px-6 {

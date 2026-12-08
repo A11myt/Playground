@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Menu from "@/components/atomics/radialMenu";
 import TextCutter from "@/components/molecules/TextCutter";
 import PrioList from "@/components/atomics/PrioList";
@@ -14,6 +14,9 @@ import PizzaCalc from "@/tools/PizzaCalc";
 import WeatherApp from "@/tools/WeatherApp";
 import Timer from "@/tools/Timer";
 import DataDialog from "@/components/molecules/DataDialog";
+import CommandPalette, { type PaletteCommand } from "@/components/molecules/CommandPalette";
+import { isPaletteShortcut } from "@/lib/commandPalette";
+import { keyForTool } from "@/lib/shortcuts";
 import { LAST_BACKUP_KEY, needsBackupReminder, parseLastBackup, readStoredValues } from "@/lib/backup";
 import { useStorageChange } from "@/components/utils/useStorageChange";
 import { hashForTool, toolFromHash } from "@/lib/deepLink";
@@ -24,16 +27,16 @@ import { DARK_QUERY, THEME_STORAGE_KEY, applyTheme, isDarkTheme, readStoredTheme
 const NoComponent = () => null;
 
 const modalConfigs = [
-  { number: 1, name: "Übersicht", Component: NoComponent, bgColor: "#f66000", modalDate: { year: "2024", month: "May", day: "7th" }, isOverview: true },
-  { number: 2, name: "Text Cutter", Component: TextCutter, bgColor: "#000000", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Entfernt Leerzeichen außerhalb von Anführungszeichen." },
-  { number: 3, name: "Prio List", Component: PrioList, bgColor: "#f66000", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Mini-Aufgabenliste mit Prioritäten." },
-  { number: 4, name: "Radial Menu", Component: Menu, bgColor: "#f66000", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Interaktives Kreis-Kontextmenü." },
-  { number: 5, name: "Calculator", Component: Calculator, bgColor: "#ffffff", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Taschenrechner mit Kettenrechnung und Tastatursteuerung." },
-  { number: 6, name: "Pizza Calc", Component: PizzaCalc, bgColor: "#ffffff", modalDate: { year: "2024", month: "May", day: "8th" }, description: "Vergleicht zwei Angebote nach Preis pro Fläche, auch mehrere Pizzen oder Blech." },
-  { number: 7, name: "Scroll Animation", Component: ScrollAnimation, bgColor: "#ffffff", modalDate: { year: "2024", month: "June", day: "20th" }, description: "Fade-in-Effekte beim Scrollen." },
-  { number: 8, name: "Colors", Component: Colors, bgColor: "#ffffff", modalDate: { year: "2024", month: "June", day: "21st" }, description: "Die komplette Farbpalette, Klick kopiert die Klasse." },
-  { number: 9, name: "Weather", Component: WeatherApp, bgColor: "#ffffff", modalDate: { year: "2026", month: "December", day: "5th" }, description: "Aktuelles Wetter und 7-Tage-Vorhersage für einen Ort." },
-  { number: 10, name: "Timer", Component: Timer, bgColor: "#ffffff", modalDate: { year: "2026", month: "December", day: "5th" }, description: "Countdown mit Alarm und Stoppuhr mit Runden." }
+  { number: 1, name: "Übersicht", keywords: ["start", "home", "inhalt", "alle tools", "overview"], Component: NoComponent, bgColor: "#f66000", modalDate: { year: "2024", month: "May", day: "7th" }, isOverview: true },
+  { number: 2, name: "Text Cutter", keywords: ["json", "leerzeichen", "whitespace", "kompakt", "minify", "trim"], Component: TextCutter, bgColor: "#000000", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Entfernt Leerzeichen außerhalb von Anführungszeichen." },
+  { number: 3, name: "Prio List", keywords: ["aufgaben", "todo", "liste", "tasks", "erledigen", "faellig"], Component: PrioList, bgColor: "#f66000", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Mini-Aufgabenliste mit Prioritäten." },
+  { number: 4, name: "Radial Menu", keywords: ["kreis", "kontextmenue", "animation", "menu"], Component: Menu, bgColor: "#f66000", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Interaktives Kreis-Kontextmenü." },
+  { number: 5, name: "Calculator", keywords: ["rechner", "taschenrechner", "rechnen", "mathe", "prozent"], Component: Calculator, bgColor: "#ffffff", modalDate: { year: "2024", month: "May", day: "7th" }, description: "Taschenrechner mit Kettenrechnung und Tastatursteuerung." },
+  { number: 6, name: "Pizza Calc", keywords: ["pizza", "preis", "flaeche", "vergleich", "angebot", "blech"], Component: PizzaCalc, bgColor: "#ffffff", modalDate: { year: "2024", month: "May", day: "8th" }, description: "Vergleicht zwei Angebote nach Preis pro Fläche, auch mehrere Pizzen oder Blech." },
+  { number: 7, name: "Scroll Animation", keywords: ["scroll", "einblenden", "css", "view timeline"], Component: ScrollAnimation, bgColor: "#ffffff", modalDate: { year: "2024", month: "June", day: "20th" }, description: "Fade-in-Effekte beim Scrollen." },
+  { number: 8, name: "Colors", keywords: ["farben", "palette", "tailwind", "nord", "farbe"], Component: Colors, bgColor: "#ffffff", modalDate: { year: "2024", month: "June", day: "21st" }, description: "Die komplette Farbpalette, Klick kopiert die Klasse." },
+  { number: 9, name: "Weather", keywords: ["wetter", "vorhersage", "temperatur", "regen", "ort"], Component: WeatherApp, bgColor: "#ffffff", modalDate: { year: "2026", month: "December", day: "5th" }, description: "Aktuelles Wetter und 7-Tage-Vorhersage für einen Ort." },
+  { number: 10, name: "Timer", keywords: ["countdown", "stoppuhr", "wecker", "alarm", "pomodoro", "intervall", "tabata", "eieruhr"], Component: Timer, bgColor: "#ffffff", modalDate: { year: "2026", month: "December", day: "5th" }, description: "Countdown mit Alarm und Stoppuhr mit Runden." }
 ];
 
 export default function Home() {
@@ -46,6 +49,22 @@ export default function Home() {
   const [dataOpen, setDataOpen] = useState(false);
   const [incoming, setIncoming] = useState<string | null>(null);
   const [remindBackup, setRemindBackup] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // Strg+K / ⌘K anywhere, "/" while not typing: open the command palette.
+  // While a dialog is open it handles its own keys (and stops them).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      const typing = !!target && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable);
+      if (!isPaletteShortcut(e, typing)) return;
+      e.preventDefault();
+      setPaletteOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Reminder dot on "Meine Daten" when the last backup is old. Checked on load,
   // after the dialog closes and when another tab makes a backup.
@@ -127,6 +146,38 @@ export default function Home() {
   });
 
 
+  const commands = useMemo<PaletteCommand[]>(
+    () => [
+      ...modalConfigs.map((tool) => ({
+        id: `tool:${tool.number}`,
+        title: tool.name,
+        hint: tool.isOverview ? "Alle Tools auf einen Blick" : tool.description,
+        keywords: tool.keywords,
+        badge: keyForTool(tool.number) ?? String(tool.number),
+        run: () => setCurrentModal(tool.number),
+      })),
+      {
+        id: "action:theme",
+        title: isDarkMode ? "Helles Farbschema" : "Dunkles Farbschema",
+        hint: "Farbschema wechseln",
+        keywords: ["dark mode", "light mode", "hell", "dunkel", "nacht", "theme", "farbschema"],
+        badge: "Aktion",
+        run: toggleDarkMode,
+      },
+      {
+        id: "action:data",
+        title: "Meine Daten",
+        hint: "Sichern, wiederherstellen, aufs Handy mitnehmen, zurücksetzen",
+        keywords: ["backup", "sicherung", "export", "import", "qr", "handy", "daten", "zuruecksetzen"],
+        badge: "Aktion",
+        run: () => setDataOpen(true),
+      },
+    ],
+    // toggleDarkMode only depends on isDarkMode
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isDarkMode]
+  );
+
   useEffect(() => {
     modalConfigs.forEach((modalConfig) => {
       addButton(modalConfig);
@@ -145,7 +196,7 @@ export default function Home() {
   return (
     <div className="flex flex-col w-full h-full">
       <div className="relative h-full w-full overflow-hidden bg-snow-100 dark:bg-night-300">
-        <Navbar color="" pages={modals.length} onClick={() => setCurrentModal(1)} toggleDarkMode={toggleDarkMode} isDarkMode={isDarkMode} onOpenData={() => setDataOpen(true)} remindBackup={remindBackup} />
+        <Navbar color="" pages={modals.length} onClick={() => setCurrentModal(1)} toggleDarkMode={toggleDarkMode} isDarkMode={isDarkMode} onOpenData={() => setDataOpen(true)} onOpenPalette={() => setPaletteOpen(true)} remindBackup={remindBackup} />
         <div className="flex h-[calc(100%-55px)] w-full flex-col sm:flex-row">
           <div className="w-full shrink-0 sm:h-full sm:w-56">
             <Dictionary activeModal={currentModal} modals={modals} openModal={setCurrentModal} />
@@ -155,6 +206,7 @@ export default function Home() {
           </div>
         </div>
       </div>
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
       <DataDialog
         open={dataOpen}
         incoming={incoming}

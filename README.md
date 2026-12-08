@@ -11,6 +11,13 @@ Am Handy lässt sich der Playground als App auf den Startbildschirm legen
 („Zum Home-Bildschirm“ bzw. „App installieren“): eigenes Icon, Vollbild,
 Abstände für Notch und Home-Leiste. Kein Service Worker, also kein Offline-Modus.
 
+**Befehlspalette** (Strg+K / ⌘K, `/` oder die Lupe oben rechts): Tool oder
+Befehl tippen, ↑/↓ wählen, Enter führt aus. Die Suche ignoriert
+Groß-/Kleinschreibung und Umlaute, kennt Stichwörter („todo“, „pomodoro“,
+„wetter“), Anfangsbuchstaben („pc“ = Pizza Calc) und die Taste des Tools
+(„0“ = Timer). Dazu Aktionen wie Farbschema und „Meine Daten“. Suchlogik:
+`src/lib/commandPalette.ts`, Einträge in `src/app/page.tsx` (`commands`).
+
 **Meine Daten** (Knopf mit dem Datenbank-Symbol oben rechts): zeigt, was die
 Tools in diesem Browser gespeichert haben (Aufgaben, Rechner-Verlauf, Orte,
 Timer, Farbschema), setzt einzelne Tools zurück (zweimal tippen) und lädt
