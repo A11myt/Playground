@@ -84,3 +84,39 @@ test("command palette starts a timer template without leaving the tool and finds
   await expect(page).toHaveURL(/#prio-list$/);
   expect(errors).toEqual([]);
 });
+
+test("quick entry: `t 2:30 Tee` starts a timer, `+ … !hoch @morgen` adds a task", async ({ page, isMobile }) => {
+  test.skip(isMobile, "same code path as desktop, palette on touch is covered above");
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.goto("/#pizza-calc");
+
+  await page.keyboard.press("Control+k");
+  const input = palette(page).getByRole("combobox");
+  await input.fill("t 2:30 Tee");
+  await expect(palette(page).getByRole("option").first()).toContainText("Timer starten: Tee · 2:30");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-palette-toast]")).toContainText("Tee läuft");
+  await expect(page).toHaveTitle(/⏳ 2:\d\d Tee/);
+
+  await page.keyboard.press("Control+k");
+  await input.fill("+ Palette testen !hoch @morgen");
+  await expect(palette(page).getByRole("option").first()).toContainText("Aufgabe anlegen: Palette testen");
+  await expect(palette(page).getByRole("option").first()).toContainText("Hoch · morgen");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-palette-toast]")).toContainText("Palette testen");
+  await expect(page).toHaveURL(/#pizza-calc$/);
+
+  await page.keyboard.press("3");
+  const list = activePage(page);
+  await expect(list.getByText("Palette testen")).toBeVisible();
+  await expect(list).toContainText("morgen");
+
+  // Incomplete input can't be run.
+  await page.keyboard.press("Control+k");
+  await input.fill("+ Milch @irgendwann");
+  await expect(palette(page).getByRole("option").first()).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Enter");
+  await expect(palette(page)).toBeVisible();
+  expect(errors).toEqual([]);
+});

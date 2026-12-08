@@ -4,6 +4,8 @@ import { moveSelection, searchEntries, type PaletteEntry } from "@/lib/commandPa
 
 export interface PaletteCommand extends PaletteEntry {
   run: () => void;
+  /** Shown greyed out (e.g. a quick entry that is not complete yet). */
+  disabled?: boolean;
 }
 
 /**
@@ -15,10 +17,13 @@ export default function CommandPalette({
   open,
   onClose,
   commands,
+  quick,
 }: {
   open: boolean;
   onClose: () => void;
   commands: PaletteCommand[];
+  /** Turns the typed line into a command (`t 5 Tee`, `+ Milch`), shown first. */
+  quick?: (query: string) => PaletteCommand | null;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -39,7 +44,11 @@ export default function CommandPalette({
     }
   }, [open]);
 
-  const results = useMemo(() => searchEntries(commands, query), [commands, query]);
+  const results = useMemo(() => {
+    const first = quick?.(query);
+    const found = searchEntries(commands, query);
+    return first ? [first, ...found] : found;
+  }, [commands, query, quick]);
   const active = Math.min(selected, Math.max(results.length - 1, 0));
 
   // Keep the chosen row visible while moving with the arrow keys.
@@ -48,7 +57,7 @@ export default function CommandPalette({
   }, [active]);
 
   const run = (command: PaletteCommand | undefined) => {
-    if (!command) return;
+    if (!command || command.disabled) return;
     onClose();
     command.run();
   };
@@ -122,10 +131,11 @@ export default function CommandPalette({
             data-index={i}
             role="option"
             aria-selected={i === active}
+            aria-disabled={command.disabled || undefined}
             onMouseMove={() => i !== active && setSelected(i)}
             onClick={() => run(command)}
-            className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${
-              i === active ? "bg-futureOrange-500/10 text-futureOrange-600 dark:bg-futureOrange-500/20 dark:text-futureOrange-500" : ""
+            className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 ${command.disabled ? "cursor-default opacity-60" : "cursor-pointer"} ${
+              i === active && !command.disabled ? "bg-futureOrange-500/10 text-futureOrange-600 dark:bg-futureOrange-500/20 dark:text-futureOrange-500" : ""
             }`}
           >
             <span className="min-w-0 flex-1">

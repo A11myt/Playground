@@ -46,8 +46,8 @@ beschlossen.
 - [x] M2 Inhalte der Tools als Einträge: laufende Timer, Timer-Vorlagen
       (starten im Hintergrund), gemerkte Orte, offene Aufgaben. „Alarm aus“
       bewusst nicht: Die Leiste dafür liegt schon auf jedem Tool, `Esc` geht.
-- [ ] M3 Schnelleingabe: `t 5 Tee` startet einen Timer, `+ Milch !hoch
-      morgen` legt eine Aufgabe an, ohne das Tool zu wechseln.
+- [x] M3 Schnelleingabe: `t 5 Tee` startet einen Timer, `+ Milch !hoch
+      @morgen` legt eine Aufgabe an, ohne das Tool zu wechseln.
 - [ ] M4 Rechnen in der Palette: `2+3*4`, Klammern, Punkt vor Strich,
       Ergebnis kopieren oder in den Calculator-Verlauf.
 - [ ] M5 Zuletzt genutzt zuerst, Hilfe zur Eingabe, Doku und Abschluss.

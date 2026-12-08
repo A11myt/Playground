@@ -21,6 +21,8 @@ import { sendTimerCommand } from "@/components/utils/timerBridge";
 import { notifyStorageChange } from "@/components/utils/useStorageChange";
 import { WEATHER_STORAGE_KEY } from "@/lib/weather";
 import { formatDuration } from "@/lib/timer";
+import { parseQuickEntry } from "@/lib/quickEntry";
+import { PRIO_STORAGE_KEY, DEFAULT_PRIO_ITEMS, dueLabel, localIsoDate, nextPrioId, parsePrioItems, serializePrioItems } from "@/lib/prioList";
 import { keyForTool } from "@/lib/shortcuts";
 import { LAST_BACKUP_KEY, needsBackupReminder, parseLastBackup, readStoredValues } from "@/lib/backup";
 import { useStorageChange } from "@/components/utils/useStorageChange";
@@ -171,12 +173,9 @@ export default function Home() {
 
   const runContent = (action: ContentEntry["action"]) => {
     switch (action.kind) {
-      case "timer-start": {
-        const ok = sendTimerCommand({ type: "start", duration: action.duration, label: action.label });
-        const name = action.label || formatDuration(action.duration);
-        setToast(ok ? `⏳ ${name} läuft (${formatDuration(action.duration)})` : "Alle 8 Timer sind belegt.");
+      case "timer-start":
+        startTimer(action.duration, action.label);
         return;
-      }
       case "timer-show":
         sendTimerCommand({ type: "show", id: action.id });
         setCurrentModal(TIMER_TOOL);
@@ -194,6 +193,53 @@ export default function Home() {
         setCurrentModal(PRIO_TOOL);
         return;
     }
+  };
+
+  const startTimer = (duration: number, label: string) => {
+    const ok = sendTimerCommand({ type: "start", duration, label });
+    const name = label || formatDuration(duration);
+    setToast(
+      ok ? `⏳ ${name} läuft (${formatDuration(duration)})` : ok === false ? "Alle 8 Timer sind belegt." : "Der Timer ist noch nicht bereit."
+    );
+  };
+
+  // Quick entry: `t 2:30 Tee` starts a timer, `+ Milch !hoch @morgen` adds a task.
+  const quickCommand = (query: string): PaletteCommand | null => {
+    const now = new Date();
+    const entry = parseQuickEntry(query, now);
+    if (!entry) return null;
+    if (entry.kind === "invalid") {
+      return { id: "quick", title: "Schnelleingabe unvollständig", hint: entry.hint, badge: "↵", disabled: true, run: () => {} };
+    }
+    if (entry.kind === "timer") {
+      const name = entry.label ? `${entry.label} · ` : "";
+      return {
+        id: "quick",
+        title: `Timer starten: ${name}${formatDuration(entry.duration)}`,
+        hint: "Läuft im Hintergrund, du bleibst hier",
+        badge: "↵",
+        run: () => startTimer(entry.duration, entry.label),
+      };
+    }
+    const prio = { 3: "Hoch", 2: "Mittel", 1: "Niedrig" }[entry.priority];
+    const due = entry.due ? ` · ${dueLabel(entry.due, localIsoDate(now)).text}` : "";
+    return {
+      id: "quick",
+      title: `Aufgabe anlegen: ${entry.text}`,
+      hint: `Prio List · ${prio}${due}`,
+      badge: "↵",
+      run: () => {
+        try {
+          const items = parsePrioItems(localStorage.getItem(PRIO_STORAGE_KEY)) ?? DEFAULT_PRIO_ITEMS;
+          const item = { id: nextPrioId(items), text: entry.text, priority: entry.priority, done: false, ...(entry.due ? { due: entry.due } : {}) };
+          localStorage.setItem(PRIO_STORAGE_KEY, serializePrioItems([...items, item]));
+          notifyStorageChange([PRIO_STORAGE_KEY]);
+          setToast(`✓ Aufgabe „${entry.text}“ angelegt`);
+        } catch {
+          setToast("Aufgabe konnte nicht gespeichert werden.");
+        }
+      },
+    };
   };
 
   const commands = useMemo<PaletteCommand[]>(
@@ -264,7 +310,7 @@ export default function Home() {
           <div className="rounded-full bg-night-300 px-4 py-2 text-sm font-semibold text-snow-50 shadow-lg dark:bg-snow-50 dark:text-night-300">{toast}</div>
         </div>
       )}
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} quick={quickCommand} />
       <DataDialog
         open={dataOpen}
         incoming={incoming}

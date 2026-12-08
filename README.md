@@ -20,6 +20,12 @@ Inhalte der Tools: laufende Timer (oben, Enter zeigt sie im Timer), eigene
 Timer-Vorlagen („Tee · 4:00 starten“ startet im Hintergrund, man bleibt im
 aktuellen Tool, eine kurze Meldung bestätigt), gemerkte Orte („Wetter in
 Kiel“) und offene Aufgaben (erst beim Tippen, springt zur Prio List).
+Schnelleingabe statt Suche: `t 5`, `t 2:30 Tee` oder `timer 1,5 Nudeln`
+startet einen Countdown im Hintergrund; `+ Milch kaufen !hoch @morgen` legt
+eine Aufgabe an (`!hoch`/`!h`, `!mittel`/`!m`, `!niedrig`/`!n`; `@heute`,
+`@morgen`, `@übermorgen`, `@fr`/`@freitag`, `@24.12.`, `@2026-12-24`;
+ohne Angabe Mittel und ohne Datum). Was noch nicht passt, steht ausgegraut
+mit Hinweis oben (`src/lib/quickEntry.ts`).
 Suchlogik: `src/lib/commandPalette.ts`, Einträge aus den Tool-Daten:
 `src/lib/paletteContent.ts`, zusammengesetzt in `src/app/page.tsx`
 (`commands`). Den Timer steuert die Palette über ein Fenster-Event
