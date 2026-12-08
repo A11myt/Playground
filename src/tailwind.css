@@ -874,8 +874,16 @@ h4 {
   top: 50% !important;
 }
 
+.top-\[calc\(55px\+env\(safe-area-inset-top\)\+0\.75rem\)\] {
+  top: calc(55px + env(safe-area-inset-top) + 0.75rem) !important;
+}
+
 .z-10 {
   z-index: 10 !important;
+}
+
+.z-40 {
+  z-index: 40 !important;
 }
 
 .z-50 {

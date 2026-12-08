@@ -16,6 +16,11 @@ import Timer from "@/tools/Timer";
 import DataDialog from "@/components/molecules/DataDialog";
 import CommandPalette, { type PaletteCommand } from "@/components/molecules/CommandPalette";
 import { isPaletteShortcut } from "@/lib/commandPalette";
+import { contentEntries, type ContentEntry } from "@/lib/paletteContent";
+import { sendTimerCommand } from "@/components/utils/timerBridge";
+import { notifyStorageChange } from "@/components/utils/useStorageChange";
+import { WEATHER_STORAGE_KEY } from "@/lib/weather";
+import { formatDuration } from "@/lib/timer";
 import { keyForTool } from "@/lib/shortcuts";
 import { LAST_BACKUP_KEY, needsBackupReminder, parseLastBackup, readStoredValues } from "@/lib/backup";
 import { useStorageChange } from "@/components/utils/useStorageChange";
@@ -39,6 +44,11 @@ const modalConfigs = [
   { number: 10, name: "Timer", keywords: ["countdown", "stoppuhr", "wecker", "alarm", "pomodoro", "intervall", "tabata", "eieruhr"], Component: Timer, bgColor: "#ffffff", modalDate: { year: "2026", month: "December", day: "5th" }, description: "Countdown mit Alarm und Stoppuhr mit Runden." }
 ];
 
+const toolNumber = (Component: React.ComponentType) => modalConfigs.find((t) => t.Component === Component)?.number ?? 1;
+const PRIO_TOOL = toolNumber(PrioList);
+const WEATHER_TOOL = toolNumber(WeatherApp);
+const TIMER_TOOL = toolNumber(Timer);
+
 export default function Home() {
   const [modals, setModals] = useState<IModal[]>([]);
   const [currentModal, setCurrentModal] = useState<number>(1);
@@ -50,6 +60,19 @@ export default function Home() {
   const [incoming, setIncoming] = useState<string | null>(null);
   const [remindBackup, setRemindBackup] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // What the tools have stored (templates, places, tasks), read on opening.
+  const [content, setContent] = useState<ContentEntry[]>([]);
+  useEffect(() => {
+    if (paletteOpen) setContent(contentEntries(localStorage, new Date()));
+  }, [paletteOpen]);
+
+  // Short confirmation after a palette command that keeps you where you are.
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timeout);
+  }, [toast]);
 
   // Strg+K / ⌘K anywhere, "/" while not typing: open the command palette.
   // While a dialog is open it handles its own keys (and stops them).
@@ -146,8 +169,37 @@ export default function Home() {
   });
 
 
+  const runContent = (action: ContentEntry["action"]) => {
+    switch (action.kind) {
+      case "timer-start": {
+        const ok = sendTimerCommand({ type: "start", duration: action.duration, label: action.label });
+        const name = action.label || formatDuration(action.duration);
+        setToast(ok ? `⏳ ${name} läuft (${formatDuration(action.duration)})` : "Alle 8 Timer sind belegt.");
+        return;
+      }
+      case "timer-show":
+        sendTimerCommand({ type: "show", id: action.id });
+        setCurrentModal(TIMER_TOOL);
+        return;
+      case "weather":
+        try {
+          localStorage.setItem(WEATHER_STORAGE_KEY, JSON.stringify(action.place));
+        } catch {
+          // storage blocked: the tool still opens
+        }
+        notifyStorageChange([WEATHER_STORAGE_KEY]);
+        setCurrentModal(WEATHER_TOOL);
+        return;
+      case "task":
+        setCurrentModal(PRIO_TOOL);
+        return;
+    }
+  };
+
   const commands = useMemo<PaletteCommand[]>(
     () => [
+      // Running countdowns first, then tools and actions, then the rest.
+      ...content.filter((e) => e.action.kind === "timer-show").map((e) => ({ ...e, run: () => runContent(e.action) })),
       ...modalConfigs.map((tool) => ({
         id: `tool:${tool.number}`,
         title: tool.name,
@@ -172,10 +224,11 @@ export default function Home() {
         badge: "Aktion",
         run: () => setDataOpen(true),
       },
+      ...content.filter((e) => e.action.kind !== "timer-show").map((e) => ({ ...e, run: () => runContent(e.action) })),
     ],
-    // toggleDarkMode only depends on isDarkMode
+    // toggleDarkMode and runContent only use state setters and isDarkMode
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isDarkMode]
+    [isDarkMode, content]
   );
 
   useEffect(() => {
@@ -206,6 +259,11 @@ export default function Home() {
           </div>
         </div>
       </div>
+      {toast && (
+        <div role="status" data-palette-toast className="pointer-events-none fixed inset-x-0 top-[calc(55px+env(safe-area-inset-top)+0.75rem)] z-40 flex justify-center px-3">
+          <div className="rounded-full bg-night-300 px-4 py-2 text-sm font-semibold text-snow-50 shadow-lg dark:bg-snow-50 dark:text-night-300">{toast}</div>
+        </div>
+      )}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
       <DataDialog
         open={dataOpen}

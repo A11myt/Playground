@@ -17,6 +17,8 @@ export interface PaletteEntry {
   keywords?: string[];
   /** Shown as a small badge on the right ("5", "Aktion"). */
   badge?: string;
+  /** Hidden while the query is empty (e.g. single tasks). */
+  onlyWhenSearching?: boolean;
 }
 
 const FOLD: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss" };
@@ -64,7 +66,7 @@ function wordScore(word: string, field: string, weight: number): number {
  */
 export function scoreEntry(entry: PaletteEntry, query: string): number {
   const q = normalize(query);
-  if (!q) return 1;
+  if (!q) return entry.onlyWhenSearching ? 0 : 1;
   const title = normalize(entry.title);
   const keywords = normalize((entry.keywords ?? []).join(" "));
   const hint = normalize(entry.hint ?? "");

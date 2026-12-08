@@ -15,8 +15,16 @@ Abstände für Notch und Home-Leiste. Kein Service Worker, also kein Offline-Mod
 Befehl tippen, ↑/↓ wählen, Enter führt aus. Die Suche ignoriert
 Groß-/Kleinschreibung und Umlaute, kennt Stichwörter („todo“, „pomodoro“,
 „wetter“), Anfangsbuchstaben („pc“ = Pizza Calc) und die Taste des Tools
-(„0“ = Timer). Dazu Aktionen wie Farbschema und „Meine Daten“. Suchlogik:
-`src/lib/commandPalette.ts`, Einträge in `src/app/page.tsx` (`commands`).
+(„0“ = Timer). Dazu Aktionen wie Farbschema und „Meine Daten“ und die
+Inhalte der Tools: laufende Timer (oben, Enter zeigt sie im Timer), eigene
+Timer-Vorlagen („Tee · 4:00 starten“ startet im Hintergrund, man bleibt im
+aktuellen Tool, eine kurze Meldung bestätigt), gemerkte Orte („Wetter in
+Kiel“) und offene Aufgaben (erst beim Tippen, springt zur Prio List).
+Suchlogik: `src/lib/commandPalette.ts`, Einträge aus den Tool-Daten:
+`src/lib/paletteContent.ts`, zusammengesetzt in `src/app/page.tsx`
+(`commands`). Den Timer steuert die Palette über ein Fenster-Event
+(`src/components/utils/timerBridge.ts`), damit der Ton noch in der
+Nutzergeste freigeschaltet wird.
 
 **Meine Daten** (Knopf mit dem Datenbank-Symbol oben rechts): zeigt, was die
 Tools in diesem Browser gespeichert haben (Aufgaben, Rechner-Verlauf, Orte,

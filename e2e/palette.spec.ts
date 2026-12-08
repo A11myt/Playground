@@ -45,3 +45,42 @@ test("command palette: arrows, Esc and actions", async ({ page, isMobile }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 });
+
+test("command palette starts a timer template without leaving the tool and finds tasks", async ({ page, isMobile }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("timer.presets", JSON.stringify([{ label: "Tee", duration: 240000 }]));
+    localStorage.setItem("prioList.items", JSON.stringify([{ id: 1, text: "Milch kaufen", priority: 3, done: false }]));
+  });
+  await page.goto("/#calculator");
+  const open = async () => {
+    if (isMobile) await page.getByRole("button", { name: "Suchen (Strg+K)" }).tap();
+    else await page.keyboard.press("Control+k");
+    await expect(palette(page)).toBeVisible();
+  };
+
+  await open();
+  await page.getByRole("combobox").fill("tee");
+  await expect(page.getByRole("option").first()).toContainText("Tee · 4:00 starten");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-palette-toast]")).toContainText("Tee läuft");
+  await expect(page).toHaveURL(/#calculator$/); // stayed on the tool
+  await expect(page).toHaveTitle(/⏳ (4:00|3:5\d) Tee/);
+
+  // The running timer is listed first and jumps to the Timer.
+  await open();
+  await expect(page.getByRole("option").first()).toContainText(/Tee: noch/);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#timer$/);
+  await expect(activePage(page)).toContainText("Tee");
+
+  await page.waitForTimeout(550);
+  await open();
+  await page.getByRole("combobox").fill("milch");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#prio-list$/);
+  expect(errors).toEqual([]);
+});

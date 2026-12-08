@@ -122,3 +122,18 @@ test("saved places: ☆ remembers a place, the chip switches back to it, ★ rem
   await expect(again.getByRole("list", { name: "Gemerkte Orte" }).getByRole("button")).toHaveText(["Freiburg im Breisgau"]);
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem("weather.favorites")))!)).toHaveLength(1);
 });
+
+test("a remembered place can be opened from the command palette", async ({ page, isMobile }) => {
+  test.skip(isMobile, "palette opening on touch is covered in palette.spec.ts");
+  const calls = await mockOpenMeteo(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("weather.favorites", JSON.stringify([{ name: "Kiel", detail: "Schleswig-Holstein", latitude: 54.32, longitude: 10.12 }]));
+  });
+  await page.goto("/#timer");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox").fill("kiel");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#weather$/);
+  await expect(activePage(page).getByRole("region", { name: "Wetter für Kiel" })).toBeVisible();
+  expect(new URL(calls.at(-1)!).searchParams.get("latitude")).toBe("54.3200");
+});
