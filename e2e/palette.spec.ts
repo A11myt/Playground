@@ -120,3 +120,34 @@ test("quick entry: `t 2:30 Tee` starts a timer, `+ … !hoch @morgen` adds a tas
   await expect(palette(page)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("command palette calculates, copies and continues in the Calculator", async ({ page, context, isMobile }) => {
+  test.skip(isMobile, "clipboard permission only on desktop Chromium");
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+
+  await page.keyboard.press("Control+k");
+  const input = page.getByRole("combobox");
+  await input.fill("2+");
+  await expect(page.getByRole("option").first()).toContainText("Rechnung unvollständig");
+  await input.fill("2+3*4");
+  await expect(page.getByRole("option").first()).toContainText("2 + 3 × 4 = 14");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-palette-toast]")).toContainText("14 kopiert");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("14");
+  // Still on the overview: copying does not switch tools.
+  await expect(activePage(page)).toContainText("Inhaltsverzeichnis");
+
+  await page.keyboard.press("Control+k");
+  await input.fill("(1,5+2)*2");
+  await page.getByRole("option", { name: /Im Calculator weiterrechnen mit 7/ }).click();
+  await expect(page).toHaveURL(/#calculator$/);
+  const calc = activePage(page);
+  await expect(calc.locator("output")).toHaveText("7");
+  const history = calc.getByRole("region", { name: "Verlauf" });
+  await expect(history).toContainText("(1.5 + 2) × 2 =");
+  await expect(history).toContainText("2 + 3 × 4 =");
+  expect(errors).toEqual([]);
+});

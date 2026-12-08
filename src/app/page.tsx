@@ -22,6 +22,10 @@ import { notifyStorageChange } from "@/components/utils/useStorageChange";
 import { WEATHER_STORAGE_KEY } from "@/lib/weather";
 import { formatDuration } from "@/lib/timer";
 import { parseQuickEntry } from "@/lib/quickEntry";
+import { evaluateMath } from "@/lib/paletteMath";
+import { CALC_HISTORY_KEY, parseHistory, prependHistory } from "@/lib/calculatorHistory";
+import { sendCalculatorRecall } from "@/components/utils/calculatorBridge";
+import { copyText } from "@/components/utils/copyText";
 import { PRIO_STORAGE_KEY, DEFAULT_PRIO_ITEMS, dueLabel, localIsoDate, nextPrioId, parsePrioItems, serializePrioItems } from "@/lib/prioList";
 import { keyForTool } from "@/lib/shortcuts";
 import { LAST_BACKUP_KEY, needsBackupReminder, parseLastBackup, readStoredValues } from "@/lib/backup";
@@ -50,6 +54,7 @@ const toolNumber = (Component: React.ComponentType) => modalConfigs.find((t) => 
 const PRIO_TOOL = toolNumber(PrioList);
 const WEATHER_TOOL = toolNumber(WeatherApp);
 const TIMER_TOOL = toolNumber(Timer);
+const CALC_TOOL = toolNumber(Calculator);
 
 export default function Home() {
   const [modals, setModals] = useState<IModal[]>([]);
@@ -203,27 +208,69 @@ export default function Home() {
     );
   };
 
+  // `2+3*4`: result first (Enter copies it and keeps it in the Calculator
+  // history), then "continue in the Calculator".
+  const mathCommands = (query: string): PaletteCommand[] => {
+    const math = evaluateMath(query);
+    if (!math) return [];
+    if (math.kind === "invalid") {
+      return [{ id: "quick", title: "Rechnung unvollständig", hint: math.hint, badge: "=", disabled: true, run: () => {} }];
+    }
+    const remember = () => {
+      try {
+        const history = parseHistory(localStorage.getItem(CALC_HISTORY_KEY));
+        localStorage.setItem(CALC_HISTORY_KEY, JSON.stringify(prependHistory(history, { expression: math.expression, result: math.result })));
+        notifyStorageChange([CALC_HISTORY_KEY]);
+      } catch {
+        // storage blocked: the result is still copied/shown
+      }
+    };
+    return [
+      {
+        id: "quick",
+        title: `${math.expression} = ${math.result}`,
+        hint: "Enter kopiert das Ergebnis, es landet auch im Calculator-Verlauf",
+        badge: "=",
+        run: () => {
+          remember();
+          void copyText(math.result).then((ok) => setToast(ok ? `📋 ${math.result} kopiert` : `= ${math.result} (Kopieren ging nicht)`));
+        },
+      },
+      {
+        id: "quick:calculator",
+        title: `Im Calculator weiterrechnen mit ${math.result}`,
+        hint: "Öffnet den Calculator mit dem Ergebnis",
+        badge: String(CALC_TOOL),
+        run: () => {
+          remember();
+          sendCalculatorRecall(math.result);
+          setCurrentModal(CALC_TOOL);
+        },
+      },
+    ];
+  };
+
   // Quick entry: `t 2:30 Tee` starts a timer, `+ Milch !hoch @morgen` adds a task.
-  const quickCommand = (query: string): PaletteCommand | null => {
+  const quickCommand = (query: string): PaletteCommand[] => {
     const now = new Date();
     const entry = parseQuickEntry(query, now);
-    if (!entry) return null;
+    if (!entry) return mathCommands(query);
     if (entry.kind === "invalid") {
-      return { id: "quick", title: "Schnelleingabe unvollständig", hint: entry.hint, badge: "↵", disabled: true, run: () => {} };
+      return [{ id: "quick", title: "Schnelleingabe unvollständig", hint: entry.hint, badge: "↵", disabled: true, run: () => {} }];
     }
     if (entry.kind === "timer") {
       const name = entry.label ? `${entry.label} · ` : "";
-      return {
+      return [{
         id: "quick",
         title: `Timer starten: ${name}${formatDuration(entry.duration)}`,
         hint: "Läuft im Hintergrund, du bleibst hier",
         badge: "↵",
         run: () => startTimer(entry.duration, entry.label),
-      };
+      }];
     }
     const prio = { 3: "Hoch", 2: "Mittel", 1: "Niedrig" }[entry.priority];
     const due = entry.due ? ` · ${dueLabel(entry.due, localIsoDate(now)).text}` : "";
-    return {
+    return [{
       id: "quick",
       title: `Aufgabe anlegen: ${entry.text}`,
       hint: `Prio List · ${prio}${due}`,
@@ -239,7 +286,7 @@ export default function Home() {
           setToast("Aufgabe konnte nicht gespeichert werden.");
         }
       },
-    };
+    }];
   };
 
   const commands = useMemo<PaletteCommand[]>(

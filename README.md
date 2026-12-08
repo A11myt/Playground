@@ -26,6 +26,13 @@ eine Aufgabe an (`!hoch`/`!h`, `!mittel`/`!m`, `!niedrig`/`!n`; `@heute`,
 `@morgen`, `@übermorgen`, `@fr`/`@freitag`, `@24.12.`, `@2026-12-24`;
 ohne Angabe Mittel und ohne Datum). Was noch nicht passt, steht ausgegraut
 mit Hinweis oben (`src/lib/quickEntry.ts`).
+Rechnen: `2+3*4`, `(1,5+2)*3`, `2^10`, `200 + 19 %` zeigt das Ergebnis als
+ersten Treffer (Punkt vor Strich, Klammern, Komma oder Punkt, `x`/`×`/`÷`).
+`%` rechnet wie der Calculator: `a + b %` heißt „b Prozent von a dazu“,
+sonst ist `b %` = b/100. Enter kopiert das Ergebnis, der zweite Treffer
+öffnet den Calculator mit dem Ergebnis; beides landet im Calculator-Verlauf.
+Eine einzelne Zahl bleibt eine Suche (Taste des Tools), `=+5` erzwingt
+Rechnen (`src/lib/paletteMath.ts`).
 Suchlogik: `src/lib/commandPalette.ts`, Einträge aus den Tool-Daten:
 `src/lib/paletteContent.ts`, zusammengesetzt in `src/app/page.tsx`
 (`commands`). Den Timer steuert die Palette über ein Fenster-Event

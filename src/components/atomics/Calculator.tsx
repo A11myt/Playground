@@ -1,9 +1,11 @@
 import React, { useEffect, useReducer, useState } from "react";
 import { useStorageChange } from "@/components/utils/useStorageChange";
+import { CALCULATOR_RECALL_EVENT } from "@/components/utils/calculatorBridge";
 import { CalculatorAction, OPERATOR_LABEL, Operator, formatNumber } from "@/lib/calculator";
 import {
   CALC_HISTORY_KEY,
   calculatorWithHistoryReducer,
+  entryCalculation,
   historyToText,
   initialCalculatorWithHistory,
   parseHistory,
@@ -42,8 +44,14 @@ export default function Calculator() {
     loadHistory();
     setLoaded(true);
   }, []);
-  // Restored from a backup, reset, or changed in another tab.
+  // Restored from a backup, reset, changed in another tab or by the palette.
   useStorageChange([CALC_HISTORY_KEY], loadHistory);
+  // "Im Calculator weiterrechnen" from the command palette.
+  useEffect(() => {
+    const onRecall = (e: Event) => dispatch({ type: "recall", value: (e as CustomEvent<string>).detail });
+    window.addEventListener(CALCULATOR_RECALL_EVENT, onRecall);
+    return () => window.removeEventListener(CALCULATOR_RECALL_EVENT, onRecall);
+  }, []);
   useEffect(() => {
     if (!loaded) return;
     try {
@@ -154,7 +162,7 @@ export default function Calculator() {
                   className="flex min-h-[32px] w-full items-center justify-between gap-2 px-3 py-1.5 text-left font-mono transition-colors hover:bg-light-100 touch:min-h-[40px] dark:hover:bg-night-200"
                 >
                   <span className="min-w-0 truncate text-light-500 dark:text-snow-200">
-                    {entry.a} {OPERATOR_LABEL[entry.operator]} {entry.b} =
+                    {entryCalculation(entry)} =
                   </span>
                   <span className="shrink-0 font-bold text-light-900 dark:text-snow-50">{entry.result}</span>
                 </button>

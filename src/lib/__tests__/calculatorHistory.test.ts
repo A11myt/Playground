@@ -8,6 +8,7 @@ import {
   historyToText,
   initialCalculatorWithHistory,
   parseHistory,
+  prependHistory,
 } from "../calculatorHistory";
 
 function press(keys: string, start: CalculatorWithHistory = initialCalculatorWithHistory): CalculatorWithHistory {
@@ -37,7 +38,7 @@ describe("calculatorWithHistoryReducer", () => {
 
   it("cleans up floating-point noise and trailing dots", () => {
     expect(press("0.1+0.2=").history[0]).toEqual({ a: "0.1", operator: "+", b: "0.2", result: "0.3" });
-    expect(press("5+2.=").history[0].b).toBe("2");
+    expect(press("5+2.=").history[0]).toMatchObject({ b: "2" });
   });
 
   it("records each repeated = as its own calculation", () => {
@@ -110,5 +111,22 @@ describe("historyToText", () => {
   });
   it("is empty for an empty history", () => {
     expect(historyToText([])).toBe("");
+  });
+});
+
+describe("expression entries (from the command palette)", () => {
+  const expr = { expression: "2 + 3 × 4", result: "14" };
+  it("survive storing and reading, mixed with normal entries", () => {
+    const history = prependHistory([{ a: "1", operator: "+", b: "1", result: "2" }], expr);
+    expect(parseHistory(JSON.stringify(history))).toEqual(history);
+    expect(historyToText(history)).toBe("1 + 1 = 2\n2 + 3 × 4 = 14");
+  });
+  it("drops broken ones and extra fields", () => {
+    const raw = JSON.stringify([{ expression: "", result: "1" }, { expression: "1+1", result: "x" }, { ...expr, evil: 1 }]);
+    expect(parseHistory(raw)).toEqual([expr]);
+  });
+  it("keeps the limit when prepending", () => {
+    const full = Array.from({ length: CALC_HISTORY_LIMIT }, () => expr);
+    expect(prependHistory(full, { expression: "1 + 1", result: "2" })).toHaveLength(CALC_HISTORY_LIMIT);
   });
 });

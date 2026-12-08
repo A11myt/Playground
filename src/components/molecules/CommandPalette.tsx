@@ -22,8 +22,8 @@ export default function CommandPalette({
   open: boolean;
   onClose: () => void;
   commands: PaletteCommand[];
-  /** Turns the typed line into a command (`t 5 Tee`, `+ Milch`), shown first. */
-  quick?: (query: string) => PaletteCommand | null;
+  /** Turns the typed line into commands (`t 5 Tee`, `+ Milch`, `2+3`), shown first. */
+  quick?: (query: string) => PaletteCommand[];
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -45,9 +45,7 @@ export default function CommandPalette({
   }, [open]);
 
   const results = useMemo(() => {
-    const first = quick?.(query);
-    const found = searchEntries(commands, query);
-    return first ? [first, ...found] : found;
+    return [...(quick?.(query) ?? []), ...searchEntries(commands, query)];
   }, [commands, query, quick]);
   const active = Math.min(selected, Math.max(results.length - 1, 0));
 
