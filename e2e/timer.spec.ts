@@ -192,3 +192,38 @@ test("own presets: remember, apply, start a second timer while one runs, delete"
   await expect(presets).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("interval mode switches between work and rest and finishes", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/#timer");
+  const timer = activePage(page);
+  await timer.getByRole("tab", { name: "Intervall" }).click();
+  const panel = timer.getByRole("region", { name: "Intervall" });
+
+  // Default plan is Pomodoro; Tabata is one tap away.
+  await expect(panel.getByRole("button", { name: /Pomodoro/ })).toHaveAttribute("aria-pressed", "true");
+  await panel.getByRole("button", { name: /Tabata/ }).click();
+  await expect(panel.getByLabel("Phase verbleibend")).toHaveText("0:20");
+
+  // Invalid rounds are rejected, then a short own plan: 1 s work, 1 s rest, 2 rounds.
+  await panel.getByLabel("Runden").fill("0");
+  await panel.getByRole("button", { name: "Setzen", exact: true }).click();
+  await expect(panel.getByText(/Runden 1–99/)).toBeVisible();
+  await panel.getByLabel("Arbeit").fill("0:01");
+  await panel.getByLabel("Pause").fill("0:01");
+  await panel.getByLabel("Runden").fill("2");
+  await panel.getByRole("button", { name: "Setzen", exact: true }).click();
+  await expect(panel.getByText("Arbeit · Runde 1/2")).toBeVisible();
+
+  await panel.getByRole("button", { name: "Start" }).click();
+  await expect(page).toHaveTitle(/^🔁 (Arbeit|Pause) \d\/2 /);
+  await expect(panel.getByText("Pause · Runde 1/2")).toBeVisible({ timeout: 3000 });
+  await expect(panel.getByText("Fertig!")).toBeVisible({ timeout: 5000 });
+  await expect(panel.getByRole("button", { name: "Neu starten" })).toBeVisible();
+
+  // The plan and mode survive a reload.
+  await page.reload();
+  await expect(activePage(page).getByRole("tab", { name: "Intervall" })).toHaveAttribute("aria-selected", "true");
+  await expect(activePage(page).getByText("Fertig!")).toBeVisible();
+  expect(errors).toEqual([]);
+});

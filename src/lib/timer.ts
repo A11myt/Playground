@@ -37,7 +37,7 @@ export interface Stopwatch {
   laps: number[];
 }
 
-export type TimerMode = "countdown" | "stopwatch";
+export type TimerMode = "countdown" | "interval" | "stopwatch";
 
 /** One of several countdowns, each with its own optional name. */
 export interface NamedCountdown {
@@ -305,7 +305,7 @@ export function parseTimerState(raw: string | null): TimerState {
   const timers = parseTimers(v.timers) ?? (legacy ? [{ id: 1, label: "", countdown: legacy }] : initialTimerState.timers);
   const activeId = timers.some((t) => t.id === v.activeId) ? (v.activeId as number) : timers[0].id;
   return {
-    mode: v.mode === "stopwatch" ? "stopwatch" : "countdown",
+    mode: v.mode === "stopwatch" || v.mode === "interval" ? v.mode : "countdown",
     timers,
     activeId,
     stopwatch: parseStopwatch(v.stopwatch) ?? initialTimerState.stopwatch,
@@ -354,5 +354,6 @@ export function timerKeyAction(key: string, mode: TimerMode): TimerKeyAction | n
   if (key === "r" || key === "R") return "reset";
   if (mode === "stopwatch" && (key === "l" || key === "L")) return "lap";
   if (mode === "countdown" && key === "+") return "addMinute";
+  // interval: only Space and R
   return null;
 }

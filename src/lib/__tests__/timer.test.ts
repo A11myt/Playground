@@ -297,6 +297,14 @@ describe("timerKeyAction", () => {
     }
   });
 
+  it("offers only Space and R in interval mode", () => {
+    expect(timerKeyAction(" ", "interval")).toBe("toggle");
+    expect(timerKeyAction("r", "interval")).toBe("reset");
+    expect(timerKeyAction("l", "interval")).toBeNull();
+    expect(timerKeyAction("+", "interval")).toBeNull();
+    expect(parseTimerState(JSON.stringify({ mode: "interval" })).mode).toBe("interval");
+  });
+
   it("only offers lap for the stopwatch and +1 min for the countdown", () => {
     expect(timerKeyAction("l", "stopwatch")).toBe("lap");
     expect(timerKeyAction("l", "countdown")).toBeNull();

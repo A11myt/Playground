@@ -1039,6 +1039,10 @@ h4 {
   height: 1.25rem !important;
 }
 
+.h-6 {
+  height: 1.5rem !important;
+}
+
 .h-8 {
   height: 2rem !important;
 }
@@ -1105,6 +1109,10 @@ h4 {
 
 .min-h-\[44px\] {
   min-height: 44px !important;
+}
+
+.min-h-\[48px\] {
+  min-height: 48px !important;
 }
 
 .w-1 {
@@ -1295,6 +1303,10 @@ h4 {
 
 .grid-cols-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+.grid-cols-\[1fr_1fr_4\.5rem_auto\] {
+  grid-template-columns: 1fr 1fr 4.5rem auto !important;
 }
 
 .flex-row {
@@ -1895,6 +1907,11 @@ h4 {
 .text-blue-500 {
   --tw-text-opacity: 1 !important;
   color: rgb(var(--blue-500) / var(--tw-text-opacity)) !important;
+}
+
+.text-frost-300 {
+  --tw-text-opacity: 1 !important;
+  color: rgb(var(--frost-300) / var(--tw-text-opacity)) !important;
 }
 
 .text-futureOrange-500 {
@@ -2606,6 +2623,11 @@ p {
 :is(.dark .dark\:text-blue-100) {
   --tw-text-opacity: 1 !important;
   color: rgb(var(--blue-100) / var(--tw-text-opacity)) !important;
+}
+
+:is(.dark .dark\:text-frost-100) {
+  --tw-text-opacity: 1 !important;
+  color: rgb(var(--frost-100) / var(--tw-text-opacity)) !important;
 }
 
 :is(.dark .dark\:text-futureOrange-500) {

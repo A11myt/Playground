@@ -46,8 +46,9 @@ beschlossen.
 - [x] Eigene Vorlagen („Tee · 4:00“) zusätzlich zur festen Schnellwahl,
       eigener Key `timer.presets`, in „Meine Daten“ zusammenführbar. Läuft
       der angezeigte Timer, startet eine Vorlage einen zweiten daneben.
-- [ ] Intervall-Modus (z. B. Pomodoro 25/5 oder Training 40 s/20 s ×8) mit
-      eigenem Ton beim Phasenwechsel, über Zeitstempel wie der Countdown.
+- [x] Intervall-Modus (dritter Reiter): Pomodoro, Tabata, 40/20 oder
+      eigener Plan, eigener Ton je Phase, über Zeitstempel wie die Stoppuhr
+      (`src/lib/interval.ts`, Key `timer.interval`).
 - [ ] Alarm, der bis zum Bestätigen wiederholt („Alarm aus“), und optionale
       Benachrichtigung, wenn der Tab im Hintergrund ist.
 - [ ] Doku, Handy-Feinschliff, Abschluss.

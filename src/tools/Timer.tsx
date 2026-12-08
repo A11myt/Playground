@@ -40,6 +40,23 @@ import {
   type TimerState,
 } from "@/lib/timer";
 import {
+  INTERVAL_KEY,
+  initialIntervalState,
+  intervalElapsed,
+  intervalPhase,
+  intervalTitle,
+  isIntervalFinished,
+  isIntervalRunning,
+  parseIntervalState,
+  pauseInterval,
+  resetInterval,
+  setIntervalPlan,
+  startInterval,
+  type IntervalPlan,
+  type IntervalState,
+} from "@/lib/interval";
+import IntervalPanel from "./IntervalPanel";
+import {
   MAX_PRESETS,
   TIMER_PRESETS_KEY,
   parseTimerPresets,
@@ -94,7 +111,28 @@ function useAlarm() {
     }
   }, []);
 
-  return { unlock, ring };
+  /** Phase change in interval mode: two high beeps = work, one low = rest. */
+  const chime = useCallback((kind: "work" | "rest") => {
+    navigator.vibrate?.(kind === "work" ? [150, 100, 150] : [300]);
+    const audio = ctx.current;
+    if (!audio) return;
+    const beeps = kind === "work" ? [0, 0.22] : [0];
+    for (const offset of beeps) {
+      const start = audio.currentTime + offset;
+      const length = kind === "work" ? 0.15 : 0.45;
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.frequency.value = kind === "work" ? 988 : 587;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.3, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(start);
+      osc.stop(start + length + 0.02);
+    }
+  }, []);
+
+  return { unlock, ring, chime };
 }
 
 export default function Timer() {
@@ -105,7 +143,7 @@ export default function Timer() {
   const [inputError, setInputError] = useState(false);
   /** Countdowns whose alarm rang and that weren't restarted/reset since. */
   const [rang, setRang] = useState<number[]>([]);
-  const { unlock, ring } = useAlarm();
+  const { unlock, ring, chime } = useAlarm();
   const rootRef = useRef<HTMLDivElement>(null);
 
   // Stored state is read after mount (the page is pre-rendered). A countdown
@@ -121,6 +159,17 @@ export default function Timer() {
     setState(settleFinished(stored, t));
     setNow(t);
   };
+  const [interval, setIntervalState] = useState<IntervalState>(initialIntervalState);
+  const loadInterval = () => {
+    try {
+      const stored = parseIntervalState(localStorage.getItem(INTERVAL_KEY));
+      // A run that ended while the page was closed shows as done, without a beep.
+      setIntervalState(isIntervalFinished(stored, Date.now()) ? pauseInterval(stored, Date.now()) : stored);
+    } catch {
+      // storage blocked
+    }
+  };
+
   const [presets, setPresets] = useState<TimerPreset[]>([]);
   const [editPresets, setEditPresets] = useState(false);
   const loadPresets = () => {
@@ -134,11 +183,22 @@ export default function Timer() {
   useEffect(() => {
     loadStored();
     loadPresets();
+    loadInterval();
     setLoaded(true);
   }, []);
   // Restored from a backup, reset, or started/paused in another tab.
   useStorageChange([TIMER_KEY], loadStored);
   useStorageChange([TIMER_PRESETS_KEY], loadPresets);
+  useStorageChange([INTERVAL_KEY], loadInterval);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(INTERVAL_KEY, JSON.stringify(interval));
+    } catch {
+      // quota or blocked storage
+    }
+  }, [interval, loaded]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -161,7 +221,8 @@ export default function Timer() {
 
   // Tick only while a clock runs. Both clocks keep running when another tool
   // is shown (all tools stay mounted), so the alarm also rings from there.
-  const running = state.timers.some((t) => isCountdownRunning(t.countdown)) || isStopwatchRunning(state.stopwatch);
+  const running =
+    state.timers.some((t) => isCountdownRunning(t.countdown)) || isStopwatchRunning(state.stopwatch) || isIntervalRunning(interval);
   useEffect(() => {
     if (!running) return;
     setNow(Date.now());
@@ -178,6 +239,38 @@ export default function Timer() {
     setRang((r) => [...r.filter((id) => !ids.includes(id)), ...ids]);
     ring();
   }, [now, state, ring]);
+
+  // Interval: chime on every phase change, ring and stop at the end. The
+  // phase seen last is remembered only while running, so resuming or
+  // reloading in the middle of a phase stays quiet.
+  const lastPhase = useRef<number | null>(null);
+  useEffect(() => {
+    if (!isIntervalRunning(interval)) {
+      lastPhase.current = null;
+      return;
+    }
+    if (isIntervalFinished(interval, now)) {
+      setIntervalState((s) => pauseInterval(s, now));
+      ring();
+      return;
+    }
+    const phase = intervalPhase(interval.plan, intervalElapsed(interval, now));
+    if (lastPhase.current !== null && phase.index !== lastPhase.current && phase.kind !== "done") chime(phase.kind);
+    lastPhase.current = phase.index;
+  }, [now, interval, ring, chime]);
+
+  const toggleInterval = () => {
+    const t = Date.now();
+    setNow(t);
+    if (isIntervalRunning(interval)) {
+      setIntervalState((s) => pauseInterval(s, t));
+    } else {
+      unlock();
+      setIntervalState((s) => startInterval(s, t));
+    }
+  };
+  const resetIntervalRun = () => setIntervalState((s) => resetInterval(s));
+  const setPlan = (plan: IntervalPlan) => setIntervalState(setIntervalPlan(plan));
 
   const update = (fn: (s: TimerState, t: number) => TimerState) => {
     const t = Date.now();
@@ -280,7 +373,11 @@ export default function Timer() {
 
   // Remaining/elapsed time in the tab title, so it shows from other tabs.
   // The original title comes back once nothing runs (or on unmount).
-  const title = loaded ? timerTitle(state, now, rang) : null;
+  const title = !loaded
+    ? null
+    : state.mode === "interval"
+      ? intervalTitle(interval, now) ?? timerTitle(state, now, rang)
+      : timerTitle(state, now, rang) ?? intervalTitle(interval, now);
   const baseTitle = useRef<string | null>(null);
   useEffect(() => {
     baseTitle.current ??= document.title;
@@ -302,7 +399,10 @@ export default function Timer() {
     const action = timerKeyAction(e.key, state.mode);
     if (!action) return;
     e.preventDefault();
-    if (state.mode === "countdown") {
+    if (state.mode === "interval") {
+      if (action === "toggle") toggleInterval();
+      else if (action === "reset") resetIntervalRun();
+    } else if (state.mode === "countdown") {
       if (action === "toggle") toggleCountdown();
       else if (action === "reset") reset();
       else if (action === "addMinute") addMinute();
@@ -337,6 +437,7 @@ export default function Timer() {
     <div ref={rootRef} className="flex h-full w-full flex-col items-center gap-4 overflow-y-auto">
       <div role="tablist" aria-label="Timer-Modus" className="flex w-full max-w-sm gap-1 rounded-lg bg-light-100 p-1 dark:bg-night-200">
         {tab("countdown", "Countdown")}
+        {tab("interval", "Intervall")}
         {tab("stopwatch", "Stoppuhr")}
       </div>
 
@@ -529,6 +630,17 @@ export default function Timer() {
           </div>
 
         </section>
+      ) : state.mode === "interval" ? (
+        <IntervalPanel
+          interval={interval}
+          now={now}
+          loaded={loaded}
+          onToggle={toggleInterval}
+          onReset={resetIntervalRun}
+          onPlan={setPlan}
+          primaryButton={primaryButton}
+          secondaryButton={secondaryButton}
+        />
       ) : (
         <section aria-label="Stoppuhr" className="flex w-full max-w-sm flex-col items-center gap-4">
           <output aria-label="Gemessene Zeit" className="block font-mono leading-none text-5xl font-bold tabular-nums text-light-900 dark:text-snow-50">
@@ -574,8 +686,8 @@ export default function Timer() {
         </section>
       )}
       <p className="text-xs text-light-500 touch:hidden dark:text-snow-300">
-        Tastatur: <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen ·{" "}
-        {state.mode === "countdown" ? <><kbd>+</kbd> 1 min</> : <><kbd>L</kbd> Runde</>}
+        Tastatur: <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen
+        {state.mode === "countdown" ? <> · <kbd>+</kbd> 1 min</> : state.mode === "stopwatch" ? <> · <kbd>L</kbd> Runde</> : null}
       </p>
     </div>
   );
