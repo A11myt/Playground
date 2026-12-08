@@ -33,6 +33,10 @@ sonst ist `b %` = b/100. Enter kopiert das Ergebnis, der zweite Treffer
 öffnet den Calculator mit dem Ergebnis; beides landet im Calculator-Verlauf.
 Eine einzelne Zahl bleibt eine Suche (Taste des Tools), `=+5` erzwingt
 Rechnen (`src/lib/paletteMath.ts`).
+Leer geöffnet stehen die zuletzt genutzten Einträge oben („zuletzt“,
+höchstens fünf, nur in diesem Browser unter `palette.recent`, nicht in der
+Sicherung) und unten Beispiele zum Antippen (`t 5 Tee`, `+ Milch @morgen`,
+`19,90*3`). Beim Suchen gewinnt bei gleich gutem Treffer der zuletzt genutzte.
 Suchlogik: `src/lib/commandPalette.ts`, Einträge aus den Tool-Daten:
 `src/lib/paletteContent.ts`, zusammengesetzt in `src/app/page.tsx`
 (`commands`). Den Timer steuert die Palette über ein Fenster-Event

@@ -39,7 +39,7 @@ beschlossen.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
 
-## In Arbeit: Befehlspalette (Draft-PR, mehrere Läufe)
+## Erledigt: Befehlspalette (Draft-PR, wartet auf Review)
 
 - [x] M1 Palette: Strg+K, `/`, Lupe in der Navbar; Tools und erste Aktionen
       finden (Umlaute, Stichwörter, Anfangsbuchstaben, Taste).
@@ -51,7 +51,8 @@ beschlossen.
 - [x] M4 Rechnen in der Palette: `2+3*4`, Klammern, Punkt vor Strich, `%`,
       `^`; Enter kopiert, zweiter Treffer rechnet im Calculator weiter,
       beides im Calculator-Verlauf (jetzt auch mit längeren Rechnungen).
-- [ ] M5 Zuletzt genutzt zuerst, Hilfe zur Eingabe, Doku und Abschluss.
+- [x] M5 Zuletzt genutzt zuerst (auch nach Neuladen), Beispiele zum
+      Antippen bei leerer Eingabe, Doku und e2e.
 
 ## Erledigt: Timer ausbauen (Draft-PR, wartet auf Review)
 

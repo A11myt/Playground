@@ -111,3 +111,40 @@ export function isPaletteShortcut(e: { key: string; ctrlKey: boolean; metaKey: b
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") return true;
   return !typing && e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey;
 }
+
+// --- Recently used ------------------------------------------------------------
+
+/** Ids of the last run entries, newest first. Not part of backups (just comfort). */
+export const PALETTE_RECENT_KEY = "palette.recent";
+export const RECENT_LIMIT = 5;
+
+export function parseRecent(raw: string | null): string[] {
+  if (raw === null) return [];
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!Array.isArray(data)) return [];
+    return [...new Set(data.filter((id): id is string => typeof id === "string" && id !== "" && id.length <= 200))].slice(0, RECENT_LIMIT);
+  } catch {
+    return [];
+  }
+}
+
+/** Puts `id` in front, without duplicates, capped at RECENT_LIMIT. */
+export function rememberRecent(recent: readonly string[], id: string): string[] {
+  return [id, ...recent.filter((r) => r !== id)].slice(0, RECENT_LIMIT);
+}
+
+/**
+ * Recently used entries first (newest first, marked `recent`), the rest in
+ * the given order. Ids that no longer exist are skipped. Because ties in
+ * `searchEntries` keep this order, recent entries also win equal matches.
+ */
+export function withRecentFirst<T extends PaletteEntry>(entries: T[], recent: readonly string[]): (T & { recent?: boolean })[] {
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const first = recent.flatMap((id) => {
+    const entry = byId.get(id);
+    return entry ? [{ ...entry, recent: true }] : [];
+  });
+  const used = new Set(first.map((e) => e.id));
+  return [...first, ...entries.filter((e) => !used.has(e.id))];
+}

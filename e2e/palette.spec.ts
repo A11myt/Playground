@@ -151,3 +151,33 @@ test("command palette calculates, copies and continues in the Calculator", async
   await expect(history).toContainText("2 + 3 × 4 =");
   expect(errors).toEqual([]);
 });
+
+test("empty palette shows examples and recently used entries first", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const open = async () => {
+    if (isMobile) await page.getByRole("button", { name: "Suchen (Strg+K)" }).tap();
+    else await page.keyboard.press("Control+k");
+    await expect(palette(page)).toBeVisible();
+  };
+
+  await open();
+  const options = page.getByRole("option");
+  await expect(options.first()).toContainText("Übersicht");
+  // An example fills the input and turns into a quick entry.
+  await palette(page).locator("[data-palette-examples]").getByRole("button", { name: "19,90*3" }).click();
+  await expect(page.getByRole("combobox")).toHaveValue("19,90*3");
+  await expect(options.first()).toContainText("19.9 × 3 = 59.7");
+
+  await page.getByRole("combobox").fill("wetter");
+  await options.filter({ hasText: "Weather" }).first().click();
+  await expect(page).toHaveURL(/#weather$/);
+
+  // Reopened (also after a reload): Weather comes first, marked "zuletzt".
+  await page.reload();
+  await open();
+  await expect(options.first()).toContainText("Weather");
+  await expect(options.first()).toContainText("zuletzt");
+  await expect(palette(page).locator("[data-palette-examples]")).toBeVisible();
+  await page.getByRole("combobox").fill("x");
+  await expect(palette(page).locator("[data-palette-examples]")).toBeHidden();
+});

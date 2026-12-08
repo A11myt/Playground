@@ -15,7 +15,7 @@ import WeatherApp from "@/tools/WeatherApp";
 import Timer from "@/tools/Timer";
 import DataDialog from "@/components/molecules/DataDialog";
 import CommandPalette, { type PaletteCommand } from "@/components/molecules/CommandPalette";
-import { isPaletteShortcut } from "@/lib/commandPalette";
+import { PALETTE_RECENT_KEY, isPaletteShortcut, parseRecent, rememberRecent, withRecentFirst } from "@/lib/commandPalette";
 import { contentEntries, type ContentEntry } from "@/lib/paletteContent";
 import { sendTimerCommand } from "@/components/utils/timerBridge";
 import { notifyStorageChange } from "@/components/utils/useStorageChange";
@@ -69,9 +69,28 @@ export default function Home() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   // What the tools have stored (templates, places, tasks), read on opening.
   const [content, setContent] = useState<ContentEntry[]>([]);
+  // Ids of the last used entries, shown first while the input is empty.
+  const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => {
-    if (paletteOpen) setContent(contentEntries(localStorage, new Date()));
+    if (!paletteOpen) return;
+    setContent(contentEntries(localStorage, new Date()));
+    try {
+      setRecent(parseRecent(localStorage.getItem(PALETTE_RECENT_KEY)));
+    } catch {
+      setRecent([]); // storage blocked
+    }
   }, [paletteOpen]);
+  const rememberCommand = (command: PaletteCommand) => {
+    // Typed lines (timer, task, calculation) are one-offs, not worth keeping.
+    if (command.id.startsWith("quick")) return;
+    const next = rememberRecent(recent, command.id);
+    setRecent(next);
+    try {
+      localStorage.setItem(PALETTE_RECENT_KEY, JSON.stringify(next));
+    } catch {
+      // storage blocked: just no "recently used"
+    }
+  };
 
   // Short confirmation after a palette command that keeps you where you are.
   const [toast, setToast] = useState<string | null>(null);
@@ -291,37 +310,39 @@ export default function Home() {
 
   const commands = useMemo<PaletteCommand[]>(
     () => [
-      // Running countdowns first, then tools and actions, then the rest.
+      // Running countdowns first, then recently used, tools and actions, then the rest.
       ...content.filter((e) => e.action.kind === "timer-show").map((e) => ({ ...e, run: () => runContent(e.action) })),
-      ...modalConfigs.map((tool) => ({
-        id: `tool:${tool.number}`,
-        title: tool.name,
-        hint: tool.isOverview ? "Alle Tools auf einen Blick" : tool.description,
-        keywords: tool.keywords,
-        badge: keyForTool(tool.number) ?? String(tool.number),
-        run: () => setCurrentModal(tool.number),
-      })),
-      {
-        id: "action:theme",
-        title: isDarkMode ? "Helles Farbschema" : "Dunkles Farbschema",
-        hint: "Farbschema wechseln",
-        keywords: ["dark mode", "light mode", "hell", "dunkel", "nacht", "theme", "farbschema"],
-        badge: "Aktion",
-        run: toggleDarkMode,
-      },
-      {
-        id: "action:data",
-        title: "Meine Daten",
-        hint: "Sichern, wiederherstellen, aufs Handy mitnehmen, zurücksetzen",
-        keywords: ["backup", "sicherung", "export", "import", "qr", "handy", "daten", "zuruecksetzen"],
-        badge: "Aktion",
-        run: () => setDataOpen(true),
-      },
-      ...content.filter((e) => e.action.kind !== "timer-show").map((e) => ({ ...e, run: () => runContent(e.action) })),
+      ...withRecentFirst<PaletteCommand>([
+        ...modalConfigs.map((tool) => ({
+          id: `tool:${tool.number}`,
+          title: tool.name,
+          hint: tool.isOverview ? "Alle Tools auf einen Blick" : tool.description,
+          keywords: tool.keywords,
+          badge: keyForTool(tool.number) ?? String(tool.number),
+          run: () => setCurrentModal(tool.number),
+        })),
+        {
+          id: "action:theme",
+          title: isDarkMode ? "Helles Farbschema" : "Dunkles Farbschema",
+          hint: "Farbschema wechseln",
+          keywords: ["dark mode", "light mode", "hell", "dunkel", "nacht", "theme", "farbschema"],
+          badge: "Aktion",
+          run: toggleDarkMode,
+        },
+        {
+          id: "action:data",
+          title: "Meine Daten",
+          hint: "Sichern, wiederherstellen, aufs Handy mitnehmen, zurücksetzen",
+          keywords: ["backup", "sicherung", "export", "import", "qr", "handy", "daten", "zuruecksetzen"],
+          badge: "Aktion",
+          run: () => setDataOpen(true),
+        },
+        ...content.filter((e) => e.action.kind !== "timer-show").map((e) => ({ ...e, run: () => runContent(e.action) })),
+      ], recent),
     ],
     // toggleDarkMode and runContent only use state setters and isDarkMode
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isDarkMode, content]
+    [isDarkMode, content, recent]
   );
 
   useEffect(() => {
@@ -357,7 +378,7 @@ export default function Home() {
           <div className="rounded-full bg-night-300 px-4 py-2 text-sm font-semibold text-snow-50 shadow-lg dark:bg-snow-50 dark:text-night-300">{toast}</div>
         </div>
       )}
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} quick={quickCommand} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} quick={quickCommand} onRun={rememberCommand} />
       <DataDialog
         open={dataOpen}
         incoming={incoming}

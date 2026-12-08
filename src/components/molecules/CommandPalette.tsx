@@ -6,7 +6,16 @@ export interface PaletteCommand extends PaletteEntry {
   run: () => void;
   /** Shown greyed out (e.g. a quick entry that is not complete yet). */
   disabled?: boolean;
+  /** Recently used: marked with a small "zuletzt". */
+  recent?: boolean;
 }
+
+/** Examples shown while the input is empty; a tap puts them in the input. */
+const EXAMPLES = [
+  { text: "t 5 Tee", hint: "Timer" },
+  { text: "+ Milch @morgen", hint: "Aufgabe" },
+  { text: "19,90*3", hint: "Rechnen" },
+];
 
 /**
  * Command palette (Strg+K, "/" or the search button in the navbar): type a
@@ -18,12 +27,15 @@ export default function CommandPalette({
   onClose,
   commands,
   quick,
+  onRun,
 }: {
   open: boolean;
   onClose: () => void;
   commands: PaletteCommand[];
   /** Turns the typed line into commands (`t 5 Tee`, `+ Milch`, `2+3`), shown first. */
   quick?: (query: string) => PaletteCommand[];
+  /** Called before a command runs (e.g. to remember it as recently used). */
+  onRun?: (command: PaletteCommand) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -56,6 +68,7 @@ export default function CommandPalette({
 
   const run = (command: PaletteCommand | undefined) => {
     if (!command || command.disabled) return;
+    onRun?.(command);
     onClose();
     command.run();
   };
@@ -137,7 +150,12 @@ export default function CommandPalette({
             }`}
           >
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{command.title}</span>
+              <span className="flex items-baseline gap-2">
+                <span className="truncate text-sm font-semibold">{command.title}</span>
+                {command.recent && query.trim() === "" && (
+                  <span className="shrink-0 text-[11px] font-normal text-light-400 dark:text-snow-300/80">zuletzt</span>
+                )}
+              </span>
               {command.hint && <span className="block truncate text-xs text-light-500 dark:text-snow-300">{command.hint}</span>}
             </span>
             {command.badge && (
@@ -149,6 +167,27 @@ export default function CommandPalette({
         ))}
         {results.length === 0 && <li className="px-3 py-6 text-center text-sm text-light-500 dark:text-snow-300">Nichts gefunden.</li>}
       </ul>
+
+      {query.trim() === "" && (
+        <div data-palette-examples className="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-light-200 px-4 py-2 text-xs text-light-500 dark:border-night-100 dark:text-snow-300">
+          <span>Tipp:</span>
+          {EXAMPLES.map((example) => (
+            <button
+              key={example.text}
+              type="button"
+              title={example.hint}
+              onClick={() => {
+                setQuery(example.text);
+                setSelected(0);
+                input.current?.focus();
+              }}
+              className="min-h-[32px] rounded-md border border-light-200 px-2 font-mono text-light-700 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-600 touch:min-h-[40px] dark:border-night-100 dark:text-snow-100"
+            >
+              {example.text}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="touch:hidden flex gap-4 border-t border-light-200 px-4 py-2 text-[11px] text-light-400 dark:border-night-100 dark:text-snow-300">
         <span>↑↓ auswählen</span>

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isPaletteShortcut, moveSelection, normalize, searchEntries, type PaletteEntry } from "../commandPalette";
+import {
+  RECENT_LIMIT,
+  isPaletteShortcut,
+  moveSelection,
+  normalize,
+  parseRecent,
+  rememberRecent,
+  searchEntries,
+  withRecentFirst,
+  type PaletteEntry,
+} from "../commandPalette";
 
 const tools: PaletteEntry[] = [
   { id: "1", title: "Übersicht", badge: "1", keywords: ["start"] },
@@ -68,5 +78,34 @@ describe("isPaletteShortcut", () => {
     expect(isPaletteShortcut(key("/"), false)).toBe(true);
     expect(isPaletteShortcut(key("/"), true)).toBe(false);
     expect(isPaletteShortcut(key("k"), false)).toBe(false);
+  });
+});
+
+describe("recently used", () => {
+  const entries = [
+    { id: "tool:1", title: "Übersicht" },
+    { id: "place:kiel", title: "Wetter in Kiel" },
+    { id: "place:bonn", title: "Wetter in Bonn" },
+  ];
+  it("remembers newest first without duplicates and with a limit", () => {
+    let recent: string[] = [];
+    for (const id of ["a", "b", "a", "c", "d", "e", "f"]) recent = rememberRecent(recent, id);
+    expect(recent).toEqual(["f", "e", "d", "c", "a"]);
+    expect(recent).toHaveLength(RECENT_LIMIT);
+  });
+  it("parses only sane stored lists", () => {
+    expect(parseRecent(null)).toEqual([]);
+    expect(parseRecent("{nope")).toEqual([]);
+    expect(parseRecent('{"a":1}')).toEqual([]);
+    expect(parseRecent('["a", 3, "", "a", "b"]')).toEqual(["a", "b"]);
+  });
+  it("puts recent entries first and lets them win equal matches", () => {
+    const ordered = withRecentFirst(entries, ["place:bonn", "gone"]);
+    expect(ordered.map((e) => e.id)).toEqual(["place:bonn", "tool:1", "place:kiel"]);
+    expect(ordered[0].recent).toBe(true);
+    expect(ordered[1].recent).toBeUndefined();
+    // "wetter" matches both places equally well: the recent one wins.
+    expect(searchEntries(withRecentFirst(entries, []), "wetter")[0].id).toBe("place:kiel");
+    expect(searchEntries(withRecentFirst(entries, ["place:bonn"]), "wetter")[0].id).toBe("place:bonn");
   });
 });
