@@ -102,3 +102,8 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       einer echten Kamera. Wichtig: Das Handy muss die Adresse im Link
       erreichen (über `cbox app-start` die Heimnetz-Adresse öffnen, nicht
       `localhost`).
+- [ ] **Timer ausprobieren** (Draft-PR „Timer ausbauen“): mehrere Timer
+      parallel (z. B. Nudeln + Tee), eigene Vorlagen, Intervall-Modus am
+      Handy. Hört man die Phasentöne (zwei hoch = Arbeit, einer tief =
+      Pause) gut? Passt es, dass eine Schnellwahl bei laufendem Timer einen
+      zweiten startet, statt den laufenden zurückzusetzen?
