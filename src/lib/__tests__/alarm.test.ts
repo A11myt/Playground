@@ -37,7 +37,8 @@ describe("alarm", () => {
   it("parses settings and falls back for unknown values", () => {
     expect(parseTimerSettings(null)).toEqual(defaultTimerSettings);
     expect(parseTimerSettings("nope")).toEqual(defaultTimerSettings);
-    expect(parseTimerSettings('{"alarmRepeat":30000,"notify":true}')).toEqual({ alarmRepeat: 30_000, notify: true });
+    expect(parseTimerSettings('{"alarmRepeat":30000,"notify":true}')).toEqual({ alarmRepeat: 30_000, notify: true, keepAwake: false });
+    expect(parseTimerSettings('{"keepAwake":true}').keepAwake).toBe(true);
     expect(parseTimerSettings('{"alarmRepeat":12345,"notify":"yes"}')).toEqual(defaultTimerSettings);
     expect([0, 30_000, 60_000, 180_000].map(repeatText)).toEqual(["einmal", "30 s", "1 min", "3 min"]);
   });
@@ -53,8 +54,8 @@ describe("alarm", () => {
   it("is part of the timer backup", () => {
     const timer = area("timer");
     expect(timer.keys).toContain("timer.settings");
-    expect(timer.summarize({ "timer.settings": '{"alarmRepeat":0,"notify":true}' })).toBe(
-      "Countdown 5:00, Alarm einmal, Benachrichtigung an",
+    expect(timer.summarize({ "timer.settings": '{"alarmRepeat":0,"notify":true,"keepAwake":true}' })).toBe(
+      "Countdown 5:00, Alarm einmal, Benachrichtigung an, Bildschirm bleibt an",
     );
   });
 });

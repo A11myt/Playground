@@ -166,6 +166,7 @@ export const DATA_AREAS: readonly DataArea[] = [
       const settings = parseTimerSettings(values[TIMER_SETTINGS_KEY] ?? null);
       if (settings.alarmRepeat !== DEFAULT_ALARM_REPEAT) parts.push(settings.alarmRepeat ? `Alarm ${repeatText(settings.alarmRepeat)}` : "Alarm einmal");
       if (settings.notify) parts.push("Benachrichtigung an");
+      if (settings.keepAwake) parts.push("Bildschirm bleibt an");
       if (state.timers.some((t) => t.countdown.endAt !== null) || state.stopwatch.startAt !== null || interval?.startAt != null) parts.push("läuft");
       return parts.join(", ");
     },

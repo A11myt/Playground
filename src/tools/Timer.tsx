@@ -14,6 +14,7 @@ import {
   type TimerSettings,
 } from "@/lib/alarm";
 import {
+  canKeepAwake,
   closeAlarmNotifications,
   currentNotifySupport,
   enableNotifications,
@@ -209,6 +210,7 @@ export default function Timer() {
     }
   };
   const [notify, setNotify] = useState<NotifySupport>("unsupported");
+  const [wakeSupported, setWakeSupported] = useState(false);
 
   useEffect(() => {
     loadStored();
@@ -216,6 +218,7 @@ export default function Timer() {
     loadInterval();
     loadSettings();
     setNotify(currentNotifySupport());
+    setWakeSupported(canKeepAwake());
     setLoaded(true);
   }, []);
   // Restored from a backup, reset, or started/paused in another tab.
@@ -288,6 +291,34 @@ export default function Timer() {
     isStopwatchRunning(state.stopwatch) ||
     isIntervalRunning(interval) ||
     alarm !== null;
+  // Keep the screen on while a countdown or interval runs (if switched on).
+  // The browser drops the lock when the tab is hidden, so it is taken again
+  // when the page comes back.
+  const wantAwake =
+    settings.keepAwake && (state.timers.some((t) => isCountdownRunning(t.countdown)) || isIntervalRunning(interval));
+  useEffect(() => {
+    if (!wantAwake || !canKeepAwake()) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = async () => {
+      if (document.visibilityState !== "visible" || (lock && !lock.released)) return;
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (cancelled) void next.release();
+        else lock = next;
+      } catch {
+        // battery saver or not allowed: the timer works without it
+      }
+    };
+    void acquire();
+    document.addEventListener("visibilitychange", acquire);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", acquire);
+      void lock?.release();
+    };
+  }, [wantAwake]);
+
   useEffect(() => {
     if (!running) return;
     setNow(Date.now());
@@ -531,6 +562,26 @@ export default function Timer() {
     unsupported: "Dieser Browser kann keine Benachrichtigungen.",
   };
 
+  /** On/off row in the alarm settings, big enough for a finger. */
+  const settingSwitch = (label: string, on: boolean, disabled: boolean, onToggle: () => void) => (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={onToggle}
+      className="flex min-h-[44px] items-center gap-3 rounded-md text-left text-light-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-snow-100"
+    >
+      <span
+        aria-hidden
+        className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors ${on ? "justify-end bg-futureOrange-500" : "justify-start bg-light-200 dark:bg-night-100"}`}
+      >
+        <span className="h-5 w-5 rounded-full bg-white shadow" />
+      </span>
+      {label}
+    </button>
+  );
+
   const tab = (mode: TimerMode, label: string) => (
     <button
       type="button"
@@ -547,7 +598,8 @@ export default function Timer() {
   );
 
   return (
-    <div ref={rootRef} className="flex h-full w-full flex-col items-center gap-4 overflow-y-auto">
+    // Bottom padding while the alarm bar is shown, so it covers nothing.
+    <div ref={rootRef} className={`flex h-full w-full flex-col items-center gap-4 overflow-y-auto ${alarm ? "pb-24" : ""}`}>
       <div role="tablist" aria-label="Timer-Modus" className="flex w-full max-w-sm gap-1 rounded-lg bg-light-100 p-1 dark:bg-night-200">
         {tab("countdown", "Countdown")}
         {tab("interval", "Intervall")}
@@ -803,6 +855,7 @@ export default function Timer() {
           <summary className="flex min-h-[44px] cursor-pointer items-center px-3 text-light-600 dark:text-snow-200">
             Alarm: {settings.alarmRepeat ? `${repeatText(settings.alarmRepeat)} wiederholen` : "einmal"}
             {settings.notify ? " · Benachrichtigung an" : ""}
+            {settings.keepAwake ? " · Bildschirm an" : ""}
           </summary>
           <div className="flex flex-col gap-3 px-3 pb-3">
             <div role="group" aria-label="Alarm wiederholen" className="grid grid-cols-4 gap-1">
@@ -821,17 +874,24 @@ export default function Timer() {
                 </button>
               ))}
             </div>
-            <label className="flex min-h-[40px] items-center gap-2 text-light-700 dark:text-snow-100">
-              <input
-                type="checkbox"
-                checked={settings.notify}
-                disabled={!settings.notify && (notify === "insecure" || notify === "unsupported" || notify === "denied")}
-                onChange={() => void toggleNotify()}
-                className="h-5 w-5 accent-futureOrange-500"
-              />
-              Benachrichtigen, wenn der Tab im Hintergrund ist
-            </label>
+            {settingSwitch(
+              "Benachrichtigen, wenn der Tab im Hintergrund ist",
+              settings.notify,
+              !settings.notify && (notify === "insecure" || notify === "unsupported" || notify === "denied"),
+              () => void toggleNotify(),
+            )}
             <p className="-mt-2 text-xs text-light-500 dark:text-snow-300">{notifyHint[notify]}</p>
+            {settingSwitch(
+              "Bildschirm anlassen, solange ein Timer läuft",
+              settings.keepAwake,
+              !settings.keepAwake && !wakeSupported,
+              () => setSettings((s) => ({ ...s, keepAwake: !s.keepAwake })),
+            )}
+            <p className="-mt-2 text-xs text-light-500 dark:text-snow-300">
+              {wakeSupported
+                ? "Am Handy die sicherste Art, den Alarm pünktlich zu hören."
+                : "Geht nur über HTTPS oder localhost in einem aktuellen Browser."}
+            </p>
           </div>
         </details>
       )}

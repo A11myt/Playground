@@ -236,8 +236,14 @@ test("alarm keeps ringing until it is switched off, from any tool", async ({ pag
   // Settings: the notification switch explains itself (headless Chromium
   // always reports notifications as blocked, so it can't be switched on here).
   await timer.getByText(/^Alarm: 1 min wiederholen/).click();
-  await expect(timer.getByLabel(/Benachrichtigen, wenn/)).toBeVisible();
+  await expect(timer.getByRole("switch", { name: /Benachrichtigen, wenn/ })).toBeVisible();
   await expect(timer.getByText(/blockiert|fragt beim Einschalten|Hintergrund ist\. Am Handy/)).toBeVisible();
+  // Keeping the screen on must not break anything (localhost may allow it).
+  const awake = timer.getByRole("switch", { name: /Bildschirm anlassen/ });
+  if (await awake.isEnabled()) {
+    await awake.check();
+    await expect(timer.getByText(/· Bildschirm an/)).toBeVisible();
+  }
 
   await timer.getByLabel(/Eigene Dauer/).fill("0:01");
   await timer.getByRole("button", { name: "Setzen", exact: true }).click();

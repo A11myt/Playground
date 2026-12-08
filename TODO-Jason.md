@@ -107,3 +107,9 @@ Punkte, die eine Entscheidung von dir brauchen. Claude erledigt sie nicht selbst
       Handy. Hört man die Phasentöne (zwei hoch = Arbeit, einer tief =
       Pause) gut? Passt es, dass eine Schnellwahl bei laufendem Timer einen
       zweiten startet, statt den laufenden zurückzusetzen?
+      **Alarm:** Läuft ein Timer ab, klingelt es 1 min lang alle paar
+      Sekunden, bis „Alarm aus“ (Leiste unten). Ist 1 min der richtige
+      Standard? Benachrichtigung und „Bildschirm anlassen“ gehen nur über
+      HTTPS oder localhost, über die Heimnetz-Adresse (HTTP) sind die
+      Schalter ausgegraut. Soll der Playground dafür per HTTPS erreichbar
+      werden (z. B. hinter dem Reverse-Proxy)?

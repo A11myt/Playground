@@ -16,9 +16,11 @@ export interface TimerSettings {
   alarmRepeat: number;
   /** Show a browser notification when an alarm starts in a hidden tab. */
   notify: boolean;
+  /** Keep the screen on while a countdown or interval runs (phone in the kitchen). */
+  keepAwake: boolean;
 }
 
-export const defaultTimerSettings: TimerSettings = { alarmRepeat: DEFAULT_ALARM_REPEAT, notify: false };
+export const defaultTimerSettings: TimerSettings = { alarmRepeat: DEFAULT_ALARM_REPEAT, notify: false, keepAwake: false };
 
 export function parseTimerSettings(raw: string | null): TimerSettings {
   if (raw === null) return defaultTimerSettings;
@@ -29,10 +31,11 @@ export function parseTimerSettings(raw: string | null): TimerSettings {
     return defaultTimerSettings;
   }
   if (typeof data !== "object" || data === null) return defaultTimerSettings;
-  const { alarmRepeat, notify } = data as Record<string, unknown>;
+  const { alarmRepeat, notify, keepAwake } = data as Record<string, unknown>;
   return {
     alarmRepeat: (ALARM_REPEAT_CHOICES as readonly unknown[]).includes(alarmRepeat) ? (alarmRepeat as number) : DEFAULT_ALARM_REPEAT,
     notify: notify === true,
+    keepAwake: keepAwake === true,
   };
 }
 

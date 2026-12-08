@@ -143,12 +143,11 @@ test("tap targets in every tool are at least 40 px", async ({ page }) => {
   }
 });
 
-// Checkboxes and radios are left out: iOS only zooms into text fields.
 test("form fields use ≥ 16 px text so iOS does not zoom on focus", async ({ page }) => {
   for (const hash of ["#text-cutter", "#prio-list", "#pizza-calc", "#weather", "#timer"]) {
     await openTool(page, hash);
     const sizes = await activePage(page).evaluate((root) =>
-      [...root.querySelectorAll<HTMLElement>("input:not([type=checkbox]):not([type=radio]), select, textarea")].map((el) => parseFloat(getComputedStyle(el).fontSize))
+      [...root.querySelectorAll<HTMLElement>("input, select, textarea")].map((el) => parseFloat(getComputedStyle(el).fontSize))
     );
     expect(sizes.length, hash).toBeGreaterThan(0);
     for (const size of sizes) expect(size, hash).toBeGreaterThanOrEqual(16);

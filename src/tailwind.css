@@ -1354,6 +1354,10 @@ h4 {
   align-items: baseline !important;
 }
 
+.justify-start {
+  justify-content: flex-start !important;
+}
+
 .justify-end {
   justify-content: flex-end !important;
 }
@@ -1655,6 +1659,10 @@ h4 {
   padding: 0px !important;
 }
 
+.p-0\.5 {
+  padding: 0.125rem !important;
+}
+
 .p-1 {
   padding: 0.25rem !important;
 }
@@ -1746,6 +1754,10 @@ h4 {
 
 .pb-2 {
   padding-bottom: 0.5rem !important;
+}
+
+.pb-24 {
+  padding-bottom: 6rem !important;
 }
 
 .pb-3 {

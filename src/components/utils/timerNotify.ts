@@ -90,3 +90,6 @@ export async function closeAlarmNotifications(): Promise<void> {
     // nothing to close
   }
 }
+
+/** Screen Wake Lock (keeps the phone screen on); HTTPS/localhost only. */
+export const canKeepAwake = () => window.isSecureContext && "wakeLock" in navigator;
