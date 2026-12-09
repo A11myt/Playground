@@ -1,4 +1,5 @@
 import React from "react";
+import { SearchIcon } from "@/components/molecules/CommandPalette";
 
 function SunIcon() {
   return (
@@ -32,6 +33,7 @@ export default function Navbar(props: {
   toggleDarkMode: () => void;
   isDarkMode: boolean;
   onOpenData: () => void;
+  onOpenPalette: () => void;
   /** Last backup is old: show a small dot on the "Meine Daten" button. */
   remindBackup?: boolean;
 }) {
@@ -52,6 +54,17 @@ export default function Navbar(props: {
         </button>
 
         <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Suchen (Strg+K)"
+          title="Tool oder Befehl suchen (Strg+K oder /)"
+          onClick={props.onOpenPalette}
+          className="flex h-8 items-center gap-2 rounded-full border px-2 touch:h-10 touch:w-10 touch:justify-center touch:px-0 border-light-200 text-light-700 transition-colors hover:border-futureOrange-500 hover:text-futureOrange-500 dark:border-night-100 dark:text-snow-100 sm:px-3"
+        >
+          <SearchIcon />
+          <span className="hidden text-xs font-medium sm:inline touch:hidden">Suchen</span>
+          <kbd className="hidden font-mono text-[11px] text-light-400 dark:text-snow-300 sm:inline touch:hidden">Strg K</kbd>
+        </button>
         <button
           type="button"
           aria-label={props.remindBackup ? "Meine Daten (Sicherung empfohlen)" : "Meine Daten"}

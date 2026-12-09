@@ -198,6 +198,34 @@ export function removeTimer(state: TimerState, id: number): TimerState {
   return { ...state, timers, activeId };
 }
 
+/**
+ * Starts a countdown from outside the tool (command palette). Reuses the
+ * shown countdown when it is idle and untouched (full or finished), else
+ * adds a new one; with MAX_TIMERS taken it reuses any idle, untouched one.
+ * A paused countdown with time left is never overwritten. The started one
+ * becomes the active countdown. Returns null when nothing is free.
+ */
+export function startCountdownFromOutside(state: TimerState, duration: number, label: string, now: number): TimerState | null {
+  const s = settleFinished(state, now);
+  const free = (t: NamedCountdown) =>
+    !isCountdownRunning(t.countdown) && (t.countdown.remaining === t.countdown.duration || t.countdown.remaining === 0);
+  let next = s;
+  let id: number;
+  const active = activeTimer(s);
+  if (free(active)) id = active.id;
+  else if (canAddTimer(s)) {
+    next = addTimer(s, duration, label);
+    id = next.activeId;
+  } else {
+    const other = s.timers.find(free);
+    if (!other) return null;
+    id = other.id;
+  }
+  next = updateTimer(next, id, () => startCountdown(setCountdown(duration), now));
+  next = renameTimer(next, id, label);
+  return { ...next, mode: "countdown", activeId: id };
+}
+
 /** Running countdowns, the one ending first first. */
 export function runningTimers(state: TimerState, now: number): NamedCountdown[] {
   return state.timers

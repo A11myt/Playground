@@ -39,6 +39,21 @@ beschlossen.
 - Major-Updates (Next 15/16, React 19, Storybook 8/9, ESLint 9) in einem
   eigenen PR, nicht nebenbei.
 
+## Erledigt: Befehlspalette (Draft-PR, wartet auf Review)
+
+- [x] M1 Palette: Strg+K, `/`, Lupe in der Navbar; Tools und erste Aktionen
+      finden (Umlaute, Stichwörter, Anfangsbuchstaben, Taste).
+- [x] M2 Inhalte der Tools als Einträge: laufende Timer, Timer-Vorlagen
+      (starten im Hintergrund), gemerkte Orte, offene Aufgaben. „Alarm aus“
+      bewusst nicht: Die Leiste dafür liegt schon auf jedem Tool, `Esc` geht.
+- [x] M3 Schnelleingabe: `t 5 Tee` startet einen Timer, `+ Milch !hoch
+      @morgen` legt eine Aufgabe an, ohne das Tool zu wechseln.
+- [x] M4 Rechnen in der Palette: `2+3*4`, Klammern, Punkt vor Strich, `%`,
+      `^`; Enter kopiert, zweiter Treffer rechnet im Calculator weiter,
+      beides im Calculator-Verlauf (jetzt auch mit längeren Rechnungen).
+- [x] M5 Zuletzt genutzt zuerst (auch nach Neuladen), Beispiele zum
+      Antippen bei leerer Eingabe, Doku und e2e.
+
 ## Erledigt: Timer ausbauen (Draft-PR, wartet auf Review)
 
 - [x] Mehrere Countdowns parallel, optional mit Namen, jeder mit eigenem

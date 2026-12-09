@@ -11,6 +11,38 @@ Am Handy lässt sich der Playground als App auf den Startbildschirm legen
 („Zum Home-Bildschirm“ bzw. „App installieren“): eigenes Icon, Vollbild,
 Abstände für Notch und Home-Leiste. Kein Service Worker, also kein Offline-Modus.
 
+**Befehlspalette** (Strg+K / ⌘K, `/` oder die Lupe oben rechts): Tool oder
+Befehl tippen, ↑/↓ wählen, Enter führt aus. Die Suche ignoriert
+Groß-/Kleinschreibung und Umlaute, kennt Stichwörter („todo“, „pomodoro“,
+„wetter“), Anfangsbuchstaben („pc“ = Pizza Calc) und die Taste des Tools
+(„0“ = Timer). Dazu Aktionen wie Farbschema und „Meine Daten“ und die
+Inhalte der Tools: laufende Timer (oben, Enter zeigt sie im Timer), eigene
+Timer-Vorlagen („Tee · 4:00 starten“ startet im Hintergrund, man bleibt im
+aktuellen Tool, eine kurze Meldung bestätigt), gemerkte Orte („Wetter in
+Kiel“) und offene Aufgaben (erst beim Tippen, springt zur Prio List).
+Schnelleingabe statt Suche: `t 5`, `t 2:30 Tee` oder `timer 1,5 Nudeln`
+startet einen Countdown im Hintergrund; `+ Milch kaufen !hoch @morgen` legt
+eine Aufgabe an (`!hoch`/`!h`, `!mittel`/`!m`, `!niedrig`/`!n`; `@heute`,
+`@morgen`, `@übermorgen`, `@fr`/`@freitag`, `@24.12.`, `@2026-12-24`;
+ohne Angabe Mittel und ohne Datum). Was noch nicht passt, steht ausgegraut
+mit Hinweis oben (`src/lib/quickEntry.ts`).
+Rechnen: `2+3*4`, `(1,5+2)*3`, `2^10`, `200 + 19 %` zeigt das Ergebnis als
+ersten Treffer (Punkt vor Strich, Klammern, Komma oder Punkt, `x`/`×`/`÷`).
+`%` rechnet wie der Calculator: `a + b %` heißt „b Prozent von a dazu“,
+sonst ist `b %` = b/100. Enter kopiert das Ergebnis, der zweite Treffer
+öffnet den Calculator mit dem Ergebnis; beides landet im Calculator-Verlauf.
+Eine einzelne Zahl bleibt eine Suche (Taste des Tools), `=+5` erzwingt
+Rechnen (`src/lib/paletteMath.ts`).
+Leer geöffnet stehen die zuletzt genutzten Einträge oben („zuletzt“,
+höchstens fünf, nur in diesem Browser unter `palette.recent`, nicht in der
+Sicherung) und unten Beispiele zum Antippen (`t 5 Tee`, `+ Milch @morgen`,
+`19,90*3`). Beim Suchen gewinnt bei gleich gutem Treffer der zuletzt genutzte.
+Suchlogik: `src/lib/commandPalette.ts`, Einträge aus den Tool-Daten:
+`src/lib/paletteContent.ts`, zusammengesetzt in `src/app/page.tsx`
+(`commands`). Den Timer steuert die Palette über ein Fenster-Event
+(`src/components/utils/timerBridge.ts`), damit der Ton noch in der
+Nutzergeste freigeschaltet wird.
+
 **Meine Daten** (Knopf mit dem Datenbank-Symbol oben rechts): zeigt, was die
 Tools in diesem Browser gespeichert haben (Aufgaben, Rechner-Verlauf, Orte,
 Timer, Farbschema), setzt einzelne Tools zurück (zweimal tippen) und lädt

@@ -21,6 +21,7 @@ import {
   showAlarmNotification,
 } from "@/components/utils/timerNotify";
 import { useStorageChange } from "@/components/utils/useStorageChange";
+import { TIMER_COMMAND_EVENT, type TimerCommandDetail } from "@/components/utils/timerBridge";
 import {
   COUNTDOWN_PRESETS_MIN,
   MAX_LABEL_LENGTH,
@@ -48,6 +49,7 @@ import {
   resetStopwatch,
   setCountdown,
   settleFinished,
+  startCountdownFromOutside,
   startCountdown,
   startStopwatch,
   stopStopwatch,
@@ -457,6 +459,33 @@ export default function Timer() {
     applyDuration(ms);
     setInput("");
   };
+
+  // Started from the command palette ("Tee · 4:00"), usually while another
+  // tool is shown. Runs inside the user's gesture, so audio can be unlocked.
+  const onCommand = useRef<(detail: TimerCommandDetail) => void>(() => {});
+  onCommand.current = (detail) => {
+    if (!loaded) return; // stored timers not read yet
+    const { command } = detail;
+    if (command.type === "show") {
+      detail.ok = state.timers.some((x) => x.id === command.id);
+      if (detail.ok) setState((s) => ({ ...s, mode: "countdown", activeId: command.id }));
+      return;
+    }
+    const t = Date.now();
+    const next = startCountdownFromOutside(state, command.duration, command.label, t);
+    detail.ok = next !== null;
+    if (!next) return;
+    stopAlarm();
+    unlock();
+    clearRang(next.activeId);
+    setNow(t);
+    setState(next);
+  };
+  useEffect(() => {
+    const listener = (e: Event) => onCommand.current((e as CustomEvent<TimerCommandDetail>).detail);
+    window.addEventListener(TIMER_COMMAND_EVENT, listener);
+    return () => window.removeEventListener(TIMER_COMMAND_EVENT, listener);
+  }, []);
 
   const toggleCountdown = () => {
     stopAlarm();
